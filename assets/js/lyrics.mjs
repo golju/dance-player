@@ -38,6 +38,10 @@ export function parseLrc(source) {
             const part = line.slice(stamp.index + stamp[0].length, stamps[index + 1]?.index);
             if (part) cue.parts.push({ text: part, time: Math.max(time, milliseconds(stamp) + shift) });
           });
+          const lastStamp = stamps.at(-1);
+          if (lastStamp.index + lastStamp[0].length === line.length) {
+            cue.end = Math.max(time, milliseconds(lastStamp) + shift);
+          }
         }
         cues.set(time, cue);
       }
@@ -106,6 +110,7 @@ export function bindLyrics(audio, audioFile, strings, seek) {
   let rows = [];
   let activeRow;
   let activeWord;
+  let animationFrame = null;
 
   function setFollowing(value) {
     following = value;
@@ -125,7 +130,7 @@ export function bindLyrics(audio, audioFile, strings, seek) {
   function buildRows() {
     renderedCues = cues;
     activeRow = activeWord = undefined;
-    rows = cues.map((cue) => {
+    rows = cues.map((cue, index) => {
       if (!cue.text) return null;
       const element = document.createElement(cue.parts ? 'div' : 'button');
       element.className = 'lyrics-panel__row';
@@ -134,8 +139,22 @@ export function bindLyrics(audio, audioFile, strings, seek) {
       if (!cue.parts) {
         element.type = 'button';
         element.classList.add('lyrics-panel__line-button');
-        element.textContent = cue.text;
         element.addEventListener('click', () => seek(cue.time / 1000));
+        const tokens = cue.text.split(/(\s+)/);
+        const wordCount = tokens.filter((token) => /\S/.test(token)).length;
+        const end = cues[index + 1]?.time ?? cue.time + wordCount * 450;
+        const step = (end - cue.time) / wordCount;
+        for (const token of tokens) {
+          if (/\S/.test(token)) {
+            const span = document.createElement('span');
+            span.className = 'lyrics-panel__word';
+            span.textContent = token;
+            element.append(span);
+            words.push({ element: span, time: cue.time + words.length * step });
+          } else {
+            element.append(token);
+          }
+        }
       }
       for (const part of cue.parts ?? []) {
         const text = part.text.trim();
@@ -145,13 +164,13 @@ export function bindLyrics(audio, audioFile, strings, seek) {
         }
         const button = document.createElement('button');
         button.type = 'button';
-        button.className = 'lyrics-panel__jump';
+        button.className = 'lyrics-panel__jump lyrics-panel__word';
         button.textContent = text;
         button.addEventListener('click', () => seek(part.time / 1000));
         element.append(part.text.match(/^\s*/)[0], button, part.text.match(/\s*$/)[0]);
         words.push({ element: button, time: part.time });
       }
-      return { element, words };
+      return { element, words, end: cue.end ?? cues[index + 1]?.time };
     });
     scroll.replaceChildren(...rows.filter(Boolean).map(({ element }) => element));
     scroll.scrollTop = 0;
@@ -167,11 +186,30 @@ export function bindLyrics(audio, audioFile, strings, seek) {
       activeRow?.element.setAttribute('aria-current', 'true');
       if (following) centerRow();
     }
-    const word = row?.words.findLast(({ time }) => time <= audio.currentTime * 1000)?.element;
+    const time = audio.currentTime * 1000;
+    const wordIndex = row?.words.findLastIndex((word) => word.time <= time) ?? -1;
+    const word = row?.words[wordIndex];
     if (word !== activeWord) {
-      activeWord?.classList.remove('is-current');
+      activeWord?.element.classList.remove('is-current');
       activeWord = word;
-      activeWord?.classList.add('is-current');
+      word?.element.classList.add('is-current');
+    }
+    if (!word) return;
+    const end = row.words[wordIndex + 1]?.time ?? row.end ?? word.time + 450;
+    const progress = Math.min(1, (time - word.time) / Math.max(1, end - word.time));
+    word.element.style.setProperty('--word-progress', `${progress * 100}%`);
+  }
+
+  function updateAnimation() {
+    if (!open || audio.paused || audio.ended) {
+      if (animationFrame !== null) cancelAnimationFrame(animationFrame);
+      animationFrame = null;
+    } else if (animationFrame === null) {
+      animationFrame = requestAnimationFrame(() => {
+        animationFrame = null;
+        renderBrowser(activeCueIndex(cues, audio.currentTime));
+        updateAnimation();
+      });
     }
   }
 
@@ -193,6 +231,7 @@ export function bindLyrics(audio, audioFile, strings, seek) {
     toggle.setAttribute('aria-expanded', String(open));
     browser.hidden = !open;
     renderBrowser(index);
+    updateAnimation();
     fileMenu.hidden = !cues.length;
     pick.hidden = Boolean(cues.length);
     panel.hidden = !key;
@@ -287,7 +326,7 @@ export function bindLyrics(audio, audioFile, strings, seek) {
     pick.focus();
   });
   audioFile.addEventListener('change', changeTrack);
-  for (const event of ['timeupdate', 'seeking', 'seeked', 'loadedmetadata', 'play', 'ended']) {
+  for (const event of ['timeupdate', 'seeking', 'seeked', 'loadedmetadata', 'play', 'pause', 'ended']) {
     audio.addEventListener(event, render);
   }
   document.addEventListener('dance-player:lang', render);

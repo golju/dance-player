@@ -40,6 +40,8 @@ test('player binds imports, media events, errors, persistence and track changes'
     textContent = '';
     files = [];
     currentTime = 0;
+    paused = true;
+    style = { setProperty() {} };
     classList = { toggle() {}, add() {}, remove() {} };
     setAttribute() {}
     removeAttribute() {}

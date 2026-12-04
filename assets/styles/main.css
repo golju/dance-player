@@ -2742,10 +2742,40 @@ audio {
   white-space: inherit;
   overflow-wrap: inherit;
 }
-.lyrics-panel__jump:hover,
-.lyrics-panel__jump.is-current {
+.lyrics-panel__jump:hover {
   text-decoration: underline;
   text-underline-offset: 0.22em;
+}
+.lyrics-panel__word {
+  display: inline-block;
+  max-width: 100%;
+  vertical-align: baseline;
+  transition: transform 140ms ease-out;
+}
+.lyrics-panel__word.is-current {
+  color: var(--accent-deep);
+  transform: scale(1.13);
+}
+@supports (background-clip: text) {
+  .lyrics-panel__word.is-current {
+    background-image: linear-gradient(var(--lyrics-fill-direction, 90deg), var(--accent-deep) var(--word-progress), var(--ink) var(--word-progress));
+    background-clip: text;
+    color: transparent;
+  }
+}
+.lyrics-panel__word:dir(rtl) { --lyrics-fill-direction: 270deg; }
+@media (prefers-color-scheme: dark) {
+  .lyrics-panel__word.is-current { --accent-deep: var(--accent); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lyrics-panel__word { transition: none; }
+  .lyrics-panel__word.is-current { transform: none; }
+}
+@media (forced-colors: active) {
+  .lyrics-panel__word.is-current {
+    background-image: none;
+    color: LinkText;
+  }
 }
 .lyrics-panel__jump:focus-visible,
 .lyrics-panel__line-button:focus-visible,
