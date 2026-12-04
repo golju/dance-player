@@ -2645,21 +2645,11 @@ audio {
   align-items: center;
   gap: 0.4rem;
 }
-.lyrics-panel__header { justify-content: space-between; }
+.lyrics-panel__header { justify-content: space-between; min-height: 2rem; }
 .lyrics-panel__header .field-label { margin: 0; align-items: center; }
 .lyrics-panel__button { font-size: 0.86rem; min-height: 2.75rem; padding: 0.4rem 0.8rem; }
 .lyrics-panel__status { color: var(--ink-muted); font-size: 0.72rem; margin-top: 0.3rem; overflow-wrap: anywhere; }
 .lyrics-panel__status--error { color: var(--danger); }
-.lyrics-panel__lines {
-  margin-top: 0.45rem;
-  min-height: 3.65rem;
-  text-align: center;
-  overflow-wrap: anywhere;
-  white-space: pre-line;
-}
-.lyrics-panel__current { color: var(--ink); font-size: clamp(1.05rem, 3.5vw, 1.55rem); font-weight: 800; }
-.lyrics-panel__next { color: var(--ink-muted); font-size: 0.88rem; margin-top: 0.18rem; }
-.lyrics-panel__current:empty::before { content: '\00a0'; }
 
 .project-picker select {
   width: 100%;
@@ -2672,54 +2662,48 @@ audio {
   font: inherit;
 }
 
-.lyrics-panel__browser { position: relative; }
 .lyrics-panel__scroll {
-  max-height: min(48vh, 25rem);
+  max-height: 6.75rem;
   overflow: auto;
   overscroll-behavior: contain;
-  scrollbar-gutter: stable;
-  margin: 0.6rem 0;
-  padding: 0.25rem 0.25rem 3.25rem;
+  margin: 0.2rem 0;
+  padding: 0.2rem 0.25rem;
 }
-.lyrics-panel__follow {
-  position: absolute;
-  inset-inline-end: 0.75rem;
-  bottom: 0.5rem;
-  max-width: calc(100% - 1.5rem);
-  background: var(--surface);
-  box-shadow: 0 2px 10px rgb(0 0 0 / 16%);
+.lyrics-panel__scroll:has(> :nth-child(3))::after {
+  content: '';
+  display: block;
+  height: 2rem;
 }
+.lyrics-panel__follow { min-height: 2rem; padding: 0.25rem 0.6rem; font-size: 0.76rem; }
 .lyrics-panel__file-menu summary {
   display: list-item;
   width: fit-content;
-  padding-block: 0.65rem;
+  padding-block: 0.3rem;
   color: var(--ink-muted);
   cursor: pointer;
   font-size: 0.82rem;
 }
 .lyrics-panel__row {
-  margin-block: 0.15rem;
-  padding: 0.55rem 0.8rem;
+  margin: 0;
+  padding: 0.35rem 0.45rem;
   border: 0;
-  border-inline-start: 3px solid transparent;
-  border-radius: var(--radius-lg);
+  border-radius: 0.55rem;
   color: var(--ink-muted);
-  font-size: clamp(1.15rem, 4vw, 1.55rem);
+  font-size: clamp(0.94rem, 3.6vw, 1.2rem);
   font-weight: 700;
-  line-height: 1.55;
+  line-height: 1.45;
+  text-align: center;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 .lyrics-panel__row[aria-current] {
   color: var(--ink);
-  border-inline-start-color: var(--accent);
-  background: var(--accent-soft);
 }
 .lyrics-panel__line-button {
   display: block;
   width: 100%;
-  min-height: 2.75rem;
-  text-align: start;
+  min-height: 2.5rem;
+  text-align: center;
   background: transparent;
   cursor: pointer;
 }
@@ -2732,7 +2716,7 @@ audio {
   appearance: none;
   border: 0;
   padding: 0;
-  min-height: 2.75rem;
+  min-height: 1.8rem;
   max-width: 100%;
   background: transparent;
   color: inherit;
@@ -2741,6 +2725,7 @@ audio {
   cursor: pointer;
   white-space: inherit;
   overflow-wrap: inherit;
+  border-radius: 0.22rem;
 }
 .lyrics-panel__jump:hover {
   text-decoration: underline;
@@ -2757,7 +2742,7 @@ audio {
   color: var(--lyrics-highlight, var(--accent-deep));
 }
 .lyrics-panel__word.is-current {
-  transform: scale(1.13);
+  transform: scale(1.09);
 }
 @supports (background-clip: text) {
   .lyrics-panel__word.is-current {
@@ -2783,6 +2768,6 @@ audio {
 .lyrics-panel__jump:focus-visible,
 .lyrics-panel__line-button:focus-visible,
 .lyrics-panel__scroll:focus-visible {
-  outline: 2px solid currentColor;
-  outline-offset: 2px;
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
 }

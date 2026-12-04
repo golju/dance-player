@@ -43,16 +43,18 @@ test('player binds imports, media events, errors, persistence and track changes'
     paused = true;
     style = { setProperty() {} };
     classList = { toggle() {}, add() {}, remove() {} };
-    setAttribute() {}
-    removeAttribute() {}
-    append() {}
-    replaceChildren() {}
+    attributes = {};
+    children = [];
+    setAttribute(name, value) { this.attributes[name] = value; }
+    removeAttribute(name) { delete this.attributes[name]; }
+    append(child) { this.children.push(child); }
+    replaceChildren(...children) { this.children = children; }
     scrollTo() {}
     getBoundingClientRect() { return { top: 0, height: 100 }; }
     focus() { this.focused = true; }
     click() { this.dispatchEvent(new Event('click')); }
   }
-  const ids = ['lyrics-panel','lyrics-file','lyrics-pick','lyrics-remove','lyrics-details','lyrics-current','lyrics-next','lyrics-status','lyrics-toggle','lyrics-browser','lyrics-scroll','lyrics-follow','lyrics-file-menu','lyrics-replace'];
+  const ids = ['lyrics-panel','lyrics-file','lyrics-pick','lyrics-remove','lyrics-status','lyrics-browser','lyrics-scroll','lyrics-follow','lyrics-file-menu','lyrics-replace'];
   const elements = Object.fromEntries(ids.map((id) => [id, new FakeElement()]));
   const doc = new FakeElement();
   doc.getElementById = (id) => elements[id];
@@ -80,6 +82,9 @@ test('player binds imports, media events, errors, persistence and track changes'
     await new Promise(setImmediate);
   };
   const seek = (seconds, type) => { audio.currentTime = seconds; emit(audio, type); };
+  const rows = () => elements['lyrics-scroll'].children;
+  const text = (row) => row?.children.map((child) => typeof child === 'string' ? child : child.textContent).join('') ?? '';
+  const current = () => text(rows().find((row) => row.attributes['aria-current']));
   try {
     bindLyrics(audio, file, () => ({
       lyrics_add: 'Add', lyrics_change: 'Replace', lyrics_invalid: 'Invalid',
@@ -88,31 +93,31 @@ test('player binds imports, media events, errors, persistence and track changes'
     selectTrack(track);
     assert.equal(elements['lyrics-panel'].hidden, false);
     await selectLyrics('[00:01.00]First\n[00:02.00]Second\n[00:03.00]\n[00:04.00]Third');
-    assert.equal(elements['lyrics-next'].textContent, 'First');
+    assert.equal(text(rows()[0]), 'First');
     seek(1.04, 'timeupdate');
-    assert.equal(elements['lyrics-current'].textContent, 'First');
+    assert.equal(current(), 'First');
     seek(3.2, 'seeking');
-    assert.equal(elements['lyrics-current'].textContent, '');
-    assert.equal(elements['lyrics-next'].textContent, 'Third');
+    assert.equal(current(), '');
+    assert.equal(text(rows().at(-1)), 'Third');
     seek(2.2, 'seeked');
-    assert.equal(elements['lyrics-current'].textContent, 'Second');
+    assert.equal(current(), 'Second');
     const utf16le = Buffer.from('\uFEFF[00:02.00]Вторая строка', 'utf16le');
     await selectLyrics(utf16le);
-    assert.equal(elements['lyrics-current'].textContent, 'Вторая строка');
+    assert.equal(current(), 'Вторая строка');
     await selectLyrics(Buffer.from(utf16le).swap16());
-    assert.equal(elements['lyrics-current'].textContent, 'Вторая строка');
+    assert.equal(current(), 'Вторая строка');
     await selectLyrics('[00:02.00]Second');
     await selectLyrics('invalid');
     assert.equal(elements['lyrics-status'].textContent, 'Invalid');
-    assert.equal(elements['lyrics-current'].textContent, 'Second');
+    assert.equal(current(), 'Second');
     selectTrack({ ...track, name: 'another.mp3' });
-    assert.equal(elements['lyrics-details'].hidden, true);
+    assert.equal(elements['lyrics-browser'].hidden, true);
     selectTrack(track);
-    assert.equal(elements['lyrics-current'].textContent, 'Second');
+    assert.equal(current(), 'Second');
     elements['lyrics-remove'].click();
-    assert.equal(elements['lyrics-details'].hidden, true);
+    assert.equal(elements['lyrics-browser'].hidden, true);
     selectTrack(track);
-    assert.equal(elements['lyrics-details'].hidden, true);
+    assert.equal(elements['lyrics-browser'].hidden, true);
   } finally {
     if (oldDoc === undefined) delete globalThis.document;
     else globalThis.document = oldDoc;
