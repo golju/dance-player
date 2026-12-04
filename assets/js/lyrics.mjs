@@ -117,7 +117,7 @@ export function bindLyrics(audio, audioFile, strings, seek) {
     const row = activeRow.element.getBoundingClientRect();
     const viewport = scroll.getBoundingClientRect();
     scroll.scrollTo({
-      top: scroll.scrollTop + row.top - viewport.top - 4,
+      top: scroll.scrollTop + (row.top + row.height / 2) - (viewport.top + viewport.height / 2),
       behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
     });
   }
@@ -250,6 +250,9 @@ export function bindLyrics(audio, audioFile, strings, seek) {
   });
   scroll.addEventListener('keydown', (event) => {
     if (['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End'].includes(event.key)) setFollowing(false);
+  });
+  globalThis.addEventListener?.('resize', () => {
+    if (following) scrollToCurrentLine();
   });
 
   function loadTrack(trackKey) {
