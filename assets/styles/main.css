@@ -3121,6 +3121,7 @@ audio {
   body {
     height: 100dvh;
     min-height: 0;
+    padding-bottom: 0;
     overflow: hidden;
   }
 
@@ -3129,11 +3130,11 @@ audio {
   }
 
   .card {
-    overflow: clip;
-  }
-
-  .card:has(.track-wave:not([hidden])) {
     flex: 1 1 0;
+    overflow-y: auto;
+    padding-bottom: max(0.65rem, calc(env(safe-area-inset-bottom, 0px) + 0.35rem));
+    border-end-start-radius: 0;
+    border-end-end-radius: 0;
   }
 
   .card > :not(.track-wave) {
@@ -3144,7 +3145,7 @@ audio {
     display: grid;
     grid-template-rows: minmax(0, 1fr) auto;
     flex: 1 1 0;
-    min-height: 0;
+    min-height: 3.75rem;
   }
 
   .track-wave__plot {
@@ -3155,7 +3156,7 @@ audio {
 @media (max-width: 40rem) and (max-height: 36rem) {
   .card {
     gap: 0.3rem;
-    padding-block: 0.45rem;
+    padding-top: 0.45rem;
   }
 
   .lyrics-panel__scroll {
