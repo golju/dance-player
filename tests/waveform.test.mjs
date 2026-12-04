@@ -1,13 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { amplitudePeaks, bindWaveform, waveformScrollLeft } from '../assets/js/waveform.mjs';
+import { waveformLevels, bindWaveform, waveformScrollLeft } from '../assets/js/waveform.mjs';
 
-test('waveform uses absolute peaks across the whole track and all channels', () => {
-  const channels = [[0.1, -0.5, 0.1, 0.4, 0.7], [0.2, 0.25, -0.9, 0.3, -0.2]]
-    .map((channel) => Float32Array.from(channel));
-  const decoded = { length: 5, numberOfChannels: 2, getChannelData: (index) => channels[index] };
-  assert.deepEqual([...amplitudePeaks(decoded, 2)].map((peak) => peak.toFixed(1)), ['0.5', '0.9']);
-  assert.equal(amplitudePeaks(decoded).length, 5);
+test('waveform distinguishes sustained loudness even when bins have the same peaks', () => {
+  const channels = [Float32Array.of(1, 0, 0, 0, 1, 1, 1, 1), Float32Array.of(-1, 0, 0, 0, -1, -1, -1, -1)];
+  const audio = { length: 8, numberOfChannels: 2, getChannelData: (index) => channels[index] };
+  assert.deepEqual([...waveformLevels(audio, 2)], [0.625, 1]);
+  assert.equal(waveformLevels(audio).length, 8);
 });
 
 test('waveform stays put until playback approaches the edge', () => {

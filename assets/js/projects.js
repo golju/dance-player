@@ -8,4 +8,11 @@ export const projects = [
     lyrics: './projects/feeling-good/lyrics.lrc',
     cover: './projects/feeling-good/cover.png',
   },
+  {
+    id: 'kiss-from-a-rose-64s',
+    title: 'Seal – Kiss from a Rose (short)',
+    audio: './projects/kiss-from-a-rose/track.mp3?v=64s',
+    lyrics: './projects/kiss-from-a-rose/lyrics.lrc?v=64s',
+    cover: './projects/kiss-from-a-rose/cover.png',
+  },
 ];

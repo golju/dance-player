@@ -1,6 +1,6 @@
-import { bindWaveform } from './waveform.mjs?v=peak-headroom';
+import { bindWaveform } from './waveform.mjs?v=wave-dynamics';
 import { bindLyrics } from './lyrics.mjs';
-import { projects } from './projects.js?v=feeling-good-short';
+import { projects } from './projects.js?v=rose-64s';
 /** Dance Player — local file, countdown, fixed start offset. */
 
 import { applyLang, getCurrentLocale, getStrings, readStoredLang } from './i18n/apply.js';
