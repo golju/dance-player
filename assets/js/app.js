@@ -1002,7 +1002,9 @@ function init() {
   syncTransport();
   wireLangSelect();
   bindFile();
-  bindLyrics(els.audio, els.file, () => getStrings(getCurrentLocale()));
+  bindLyrics(els.audio, els.file, () => getStrings(getCurrentLocale()), (seconds) => {
+    seekToRatio(seconds / getDuration());
+  });
   bindControls();
   bindTransportScrub();
   bindStartField();

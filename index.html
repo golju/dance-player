@@ -191,6 +191,7 @@
             <div class="lyrics-panel__actions">
               <input id="lyrics-file" type="file" accept=".lrc,text/plain" hidden />
               <button class="btn-secondary lyrics-panel__button" type="button" id="lyrics-pick">Add lyrics (.lrc)</button>
+              <button class="btn-secondary lyrics-panel__button" type="button" id="lyrics-toggle" aria-controls="lyrics-browser" aria-expanded="false" data-i18n="lyrics_browse" hidden>Browse lyrics</button>
               <button class="btn-secondary lyrics-panel__button" type="button" id="lyrics-remove" data-i18n="lyrics_remove" hidden>Remove</button>
             </div>
           </div>
@@ -198,6 +199,10 @@
           <div class="lyrics-panel__lines" id="lyrics-details" hidden>
             <p class="lyrics-panel__current" id="lyrics-current" dir="auto"></p>
             <p class="lyrics-panel__next" id="lyrics-next" dir="auto"></p>
+          </div>
+          <div id="lyrics-browser" hidden>
+            <div class="lyrics-panel__scroll" id="lyrics-scroll" role="region" aria-labelledby="lyrics-label" tabindex="0"></div>
+            <button class="btn-secondary lyrics-panel__button" type="button" id="lyrics-follow" aria-pressed="true" data-i18n="lyrics_follow">Follow playback</button>
           </div>
         </section>
 

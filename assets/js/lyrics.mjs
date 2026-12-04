@@ -1,6 +1,14 @@
 const MAX_BYTES = 96 * 1024;
 const MAX_TRACKS = 12;
 const STORE = 'dance-player:lyrics:v1';
+const TIMESTAMP = '(\\d{1,4}):([0-5]?\\d)(?:[.:](\\d{1,3}))?';
+const LINE_STAMP = new RegExp(`^\\[${TIMESTAMP}\\]\\s*`);
+const WORD_STAMP = new RegExp(`<${TIMESTAMP}>`, 'g');
+
+function milliseconds(match) {
+  return (Number(match[1]) * 60 + Number(match[2])) * 1000
+    + Number((match[3] ?? '').padEnd(3, '0'));
+}
 
 export function parseLrc(source) {
   const offset = Number(source.match(/^\s*\[offset\s*:\s*([+-]?\d{1,9})\s*\]/im)?.[1] ?? 0);
@@ -9,20 +17,33 @@ export function parseLrc(source) {
     let line = raw.trim();
     const times = [];
     let match;
-    while ((match = line.match(/^\[(\d{1,4}):([0-5]?\d)(?:[.:](\d{1,3}))?\]\s*/))) {
-      const ms = (Number(match[1]) * 60 + Number(match[2])) * 1000
-        + Number((match[3] ?? '').padEnd(3, '0'));
-      times.push(Math.max(0, ms + offset));
+    while ((match = line.match(LINE_STAMP))) {
+      times.push(milliseconds(match));
       line = line.slice(match[0].length);
     }
-    // Enhanced LRC can include per-word stamps; this view displays whole lines.
-    const text = line.replace(/<\d{1,4}:[0-5]?\d(?:[.:]\d{1,3})?>/g, '').trim();
-    for (const time of times) {
+    if (!times.length) continue;
+    const stamps = [...line.matchAll(WORD_STAMP)];
+    const text = line.replace(WORD_STAMP, '').trim();
+    for (const start of times) {
+      const time = Math.max(0, start + offset);
       const previous = cues.get(time);
-      cues.set(time, previous && text && previous !== text ? previous + '\n' + text : text || previous || '');
+      if (previous?.text && text && previous.text !== text) {
+        cues.set(time, { time, text: previous.text + '\n' + text });
+      } else if (!previous?.text) {
+        const cue = { time, text };
+        if (stamps.length && text) {
+          const shift = start - times[0] + offset;
+          cue.parts = [{ text: line.slice(0, stamps[0].index), time }];
+          stamps.forEach((stamp, index) => {
+            const part = line.slice(stamp.index + stamp[0].length, stamps[index + 1]?.index);
+            if (part) cue.parts.push({ text: part, time: Math.max(time, milliseconds(stamp) + shift) });
+          });
+        }
+        cues.set(time, cue);
+      }
     }
   }
-  return [...cues].sort(([a], [b]) => a - b).map(([time, text]) => ({ time, text }));
+  return [...cues.values()].sort((a, b) => a.time - b.time);
 }
 
 export function activeCueIndex(cues, seconds) {
@@ -59,7 +80,7 @@ function persist(key, record) {
   }
 }
 
-export function bindLyrics(audio, audioFile, strings) {
+export function bindLyrics(audio, audioFile, strings, seek) {
   const panel = document.getElementById('lyrics-panel');
   const input = document.getElementById('lyrics-file');
   const pick = document.getElementById('lyrics-pick');
@@ -68,11 +89,83 @@ export function bindLyrics(audio, audioFile, strings) {
   const now = document.getElementById('lyrics-current');
   const next = document.getElementById('lyrics-next');
   const status = document.getElementById('lyrics-status');
+  const toggle = document.getElementById('lyrics-toggle');
+  const browser = document.getElementById('lyrics-browser');
+  const scroll = document.getElementById('lyrics-scroll');
+  const follow = document.getElementById('lyrics-follow');
   let key = '';
   let cues = [];
   let name = '';
   let error = '';
   let request = 0;
+  let open = false;
+  let following = true;
+  let renderedCues;
+  let rows = [];
+  let activeRow;
+  let activeWord;
+
+  function setFollowing(value) {
+    following = value;
+    follow.setAttribute('aria-pressed', String(value));
+  }
+
+  function centerRow() {
+    if (!activeRow) return;
+    const row = activeRow.element.getBoundingClientRect();
+    const viewport = scroll.getBoundingClientRect();
+    scroll.scrollTo({
+      top: scroll.scrollTop + row.top - viewport.top - (viewport.height - row.height) / 2,
+      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+    });
+  }
+
+  function buildRows() {
+    renderedCues = cues;
+    activeRow = activeWord = undefined;
+    rows = cues.map((cue) => {
+      if (!cue.text) return null;
+      const element = document.createElement('div');
+      element.className = 'lyrics-panel__row';
+      element.dir = 'auto';
+      const words = [];
+      for (const part of cue.parts ?? [cue]) {
+        const text = part.text.trim();
+        if (!text) {
+          element.append(part.text);
+          continue;
+        }
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'lyrics-panel__jump';
+        button.textContent = text;
+        button.addEventListener('click', () => seek(part.time / 1000));
+        element.append(part.text.match(/^\s*/)[0], button, part.text.match(/\s*$/)[0]);
+        if (cue.parts) words.push({ element: button, time: part.time });
+      }
+      return { element, words };
+    });
+    scroll.replaceChildren(...rows.filter(Boolean).map(({ element }) => element));
+    scroll.scrollTop = 0;
+  }
+
+  function renderBrowser(index) {
+    if (!open) return;
+    if (renderedCues !== cues) buildRows();
+    const row = audio.ended ? null : rows[index];
+    if (row !== activeRow) {
+      activeRow?.element.removeAttribute('aria-current');
+      activeRow = row;
+      activeRow?.element.setAttribute('aria-current', 'true');
+      if (following) centerRow();
+    }
+    const word = row?.words.findLast(({ time }) => time <= audio.currentTime * 1000)?.element;
+    if (word !== activeWord) {
+      activeWord?.classList.remove('is-current');
+      activeWord = word;
+      activeWord?.classList.add('is-current');
+    }
+  }
 
   function setText(el, value) {
     if (el.textContent !== value) el.textContent = value;
@@ -85,7 +178,12 @@ export function bindLyrics(audio, audioFile, strings) {
     const upcoming = audio.ended ? '' : cues[index + 1]?.text || '';
     setText(now, current);
     setText(next, upcoming);
-    details.hidden = !cues.length;
+    if (!cues.length) open = false;
+    details.hidden = !cues.length || open;
+    toggle.hidden = !cues.length;
+    toggle.setAttribute('aria-expanded', String(open));
+    browser.hidden = !open;
+    renderBrowser(index);
     remove.hidden = !cues.length;
     panel.hidden = !key;
     setText(pick, cues.length ? s.lyrics_change : s.lyrics_add);
@@ -93,6 +191,25 @@ export function bindLyrics(audio, audioFile, strings) {
     status.hidden = !error && !name;
     status.classList.toggle('lyrics-panel__status--error', Boolean(error));
   }
+
+  toggle.addEventListener('click', () => {
+    open = !open;
+    render();
+    if (open && following) centerRow();
+  });
+  follow.addEventListener('click', () => {
+    setFollowing(!following);
+    if (following) centerRow();
+  });
+  for (const event of ['wheel', 'touchmove']) {
+    scroll.addEventListener(event, () => setFollowing(false), { passive: true });
+  }
+  scroll.addEventListener('pointerdown', (event) => {
+    if (event.target === scroll && event.pointerType === 'mouse') setFollowing(false);
+  });
+  scroll.addEventListener('keydown', (event) => {
+    if (['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End'].includes(event.key)) setFollowing(false);
+  });
 
   function changeTrack() {
     request++;
@@ -102,6 +219,7 @@ export function bindLyrics(audio, audioFile, strings) {
     cues = saved ? parseLrc(saved.source) : [];
     name = cues.length ? saved.name : '';
     error = '';
+    setFollowing(true);
     input.value = '';
     render();
   }

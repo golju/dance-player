@@ -12,7 +12,9 @@ test('parses sorted LRC milliseconds and repeated timestamps with metadata', () 
 
 test('accepts empty cues for instrumental gaps and removes word tags', () => {
   assert.deepEqual(parseLrc('[offset:-150]\n[00:00.010]<00:00.00>Word <00:00.50>two\n[00:05.00]\n[00:99.1]Invalid\nuntimed'), [
-    { time: 0, text: 'Word two' }, { time: 4850, text: '' },
+    { time: 0, text: 'Word two', parts: [
+      { time: 0, text: '' }, { time: 0, text: 'Word ' }, { time: 350, text: 'two' },
+    ] }, { time: 4850, text: '' },
   ]);
 });
 
@@ -39,10 +41,11 @@ test('player binds imports, media events, errors, persistence and track changes'
     files = [];
     currentTime = 0;
     classList = { toggle() {} };
+    setAttribute() {}
     focus() { this.focused = true; }
     click() { this.dispatchEvent(new Event('click')); }
   }
-  const ids = ['lyrics-panel','lyrics-file','lyrics-pick','lyrics-remove','lyrics-details','lyrics-current','lyrics-next','lyrics-status'];
+  const ids = ['lyrics-panel','lyrics-file','lyrics-pick','lyrics-remove','lyrics-details','lyrics-current','lyrics-next','lyrics-status','lyrics-toggle','lyrics-browser','lyrics-scroll','lyrics-follow'];
   const elements = Object.fromEntries(ids.map((id) => [id, new FakeElement()]));
   const doc = new FakeElement();
   doc.getElementById = (id) => elements[id];
