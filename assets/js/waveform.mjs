@@ -16,9 +16,14 @@ export function amplitudePeaks(buffer, bins = 720) {
 
 const fraction = (value) => Math.min(1, Math.max(0, value));
 
-export function waveformScrollLeft(time, duration, totalWidth, viewportWidth) {
-  const centered = totalWidth * fraction(time / duration) - viewportWidth / 2;
-  return Math.max(0, Math.min(totalWidth - viewportWidth, centered));
+const FOLLOW_EDGE = 0.8;
+
+export function waveformScrollLeft(time, duration, totalWidth, viewportWidth, scrollLeft, followEdge = FOLLOW_EDGE) {
+  const position = totalWidth * fraction(time / duration);
+  const localPosition = position - scrollLeft;
+  if (localPosition >= 0 && localPosition <= viewportWidth * followEdge) return scrollLeft;
+  const offset = viewportWidth * (localPosition < 0 ? 1 - FOLLOW_EDGE : followEdge);
+  return Math.max(0, Math.min(totalWidth - viewportWidth, position - offset));
 }
 
 export function bindWaveform(audio, seek, formatTime) {
@@ -35,6 +40,7 @@ export function bindWaveform(audio, seek, formatTime) {
   let job;
   let frame = null;
   let following = true;
+  let followEdge = FOLLOW_EDGE;
   let pointer;
   let dragged = false;
 
@@ -44,7 +50,8 @@ export function bindWaveform(audio, seek, formatTime) {
     context.clearRect(0, 0, width, height);
     context.fillStyle = color;
     peaks.forEach((peak, i) => {
-      const heightPx = Math.max(2, peak / maxPeak * (height - 12));
+      const level = Math.min(1, (peak / maxPeak) ** 0.4 * 1.24);
+      const heightPx = Math.max(2, level * (height - 8));
       context.fillRect(i * stride, (height - heightPx) / 2, Math.max(1, stride * 0.72), heightPx);
     });
   }
@@ -75,7 +82,9 @@ export function bindWaveform(audio, seek, formatTime) {
     if (range.getAttribute('aria-valuetext') !== label) range.setAttribute('aria-valuetext', label);
     plot.style.setProperty('--wave-progress', `${100 * time / duration}%`);
     if (following) {
-      scroller.scrollLeft = waveformScrollLeft(time, duration, scroller.scrollWidth, scroller.clientWidth);
+      scroller.scrollLeft = waveformScrollLeft(
+        time, duration, scroller.scrollWidth, scroller.clientWidth, scroller.scrollLeft, followEdge,
+      );
     }
     updateBounds();
   }
@@ -97,6 +106,7 @@ export function bindWaveform(audio, seek, formatTime) {
     job = currentJob;
     peaks = undefined;
     following = true;
+    followEdge = FOLLOW_EDGE;
     pointer = undefined;
     dragged = false;
     syncMotion();
@@ -121,6 +131,9 @@ export function bindWaveform(audio, seek, formatTime) {
   }
 
   function goTo(time) {
+    const position = fraction(time / audio.duration) * scroller.scrollWidth - scroller.scrollLeft;
+    const relative = scroller.clientWidth ? position / scroller.clientWidth : 0;
+    followEdge = relative <= 1 ? Math.max(FOLLOW_EDGE, relative) : FOLLOW_EDGE;
     following = true;
     seek(time);
     update();

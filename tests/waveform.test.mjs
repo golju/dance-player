@@ -10,10 +10,13 @@ test('waveform uses absolute peaks across the whole track and all channels', () 
   assert.equal(amplitudePeaks(decoded).length, 5);
 });
 
-test('waveform follows the playhead within the zoomed scroll bounds', () => {
-  assert.equal(waveformScrollLeft(0, 100, 1600, 400), 0);
-  assert.equal(waveformScrollLeft(50, 100, 1600, 400), 600);
-  assert.equal(waveformScrollLeft(100, 100, 1600, 400), 1200);
+test('waveform stays put until playback approaches the edge', () => {
+  assert.equal(waveformScrollLeft(10, 100, 1600, 400, 0), 0);
+  assert.equal(waveformScrollLeft(20, 100, 1600, 400, 0), 0);
+  assert.equal(waveformScrollLeft(25, 100, 1600, 400, 0), 80);
+  assert.equal(waveformScrollLeft(100, 100, 1600, 400, 1000), 1200);
+  assert.ok(Math.abs(waveformScrollLeft(10, 100, 1600, 400, 300) - 80) < 0.001);
+  assert.equal(waveformScrollLeft(35, 100, 1600, 400, 200, 0.9), 200);
 });
 
 test('decoded waveform seeks without changing playback and hides for unsupported audio', async (t) => {
@@ -94,10 +97,12 @@ test('decoded waveform seeks without changing playback and hides for unsupported
   audio.dispatchEvent(new Event('timeupdate'));
   assert.equal(scroller.scrollLeft, previousScroll + 20);
 
-  fire(scroller, 'pointerdown', { isPrimary: true, button: 0, pointerId: 8, clientX: 200 });
+  scroller.scrollLeft = 200;
+  fire(scroller, 'pointerdown', { isPrimary: true, button: 0, pointerId: 8, clientX: 380 });
   fire(doc, 'pointerup', { pointerId: 8 });
-  fire(plot, 'click', { clientX: 200 });
-  assert.equal(audio.currentTime, 22.5);
+  fire(plot, 'click', { clientX: 380 });
+  assert.equal(audio.currentTime, 32.625);
+  assert.equal(scroller.scrollLeft, 200);
   assert.equal(audio.paused, false);
 
   await load(new Blob([]));

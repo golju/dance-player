@@ -1,4 +1,4 @@
-import { bindWaveform } from './waveform.mjs';
+import { bindWaveform } from './waveform.mjs?v=full-height-wave';
 import { bindLyrics } from './lyrics.mjs';
 import { projects } from './projects.js?v=feeling-good';
 /** Dance Player — local file, countdown, fixed start offset. */

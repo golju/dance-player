@@ -20,7 +20,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Dance Player" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <link rel="stylesheet" href="assets/styles/main.css?v=waveform-pan" />
+    <link rel="stylesheet" href="assets/styles/main.css?v=one-screen" />
   </head>
   <body>
     <div class="shell">
@@ -225,8 +225,8 @@
             aria-label="Seek on waveform" data-i18n-attr="aria-label:wave_seek" />
           <div class="track-wave__scroller" id="wave-scroller">
             <div class="track-wave__plot" id="wave-plot">
-              <canvas id="wave-peaks" width="2160" height="208" aria-hidden="true"></canvas>
-              <canvas class="track-wave__played" id="wave-played" width="2160" height="208" aria-hidden="true"></canvas>
+              <canvas id="wave-peaks" width="2160" height="288" aria-hidden="true"></canvas>
+              <canvas class="track-wave__played" id="wave-played" width="2160" height="288" aria-hidden="true"></canvas>
             </div>
           </div>
           <div class="track-wave__times tabular" aria-hidden="true">
@@ -390,6 +390,6 @@
     </div>
 
     <audio id="player" preload="none" playsinline></audio>
-    <script type="module" src="assets/js/app.js?v=waveform-pan"></script>
+    <script type="module" src="assets/js/app.js?v=full-height-wave"></script>
   </body>
 </html>
