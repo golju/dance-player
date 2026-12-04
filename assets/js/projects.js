@@ -3,7 +3,7 @@
 export const projects = [
   {
     id: 'feeling-good',
-    title: 'Feeling Good – Big Echo Final',
+    title: 'Feeling Good (short)',
     audio: './projects/feeling-good/track.mp3',
     lyrics: './projects/feeling-good/lyrics.lrc',
     cover: './projects/feeling-good/cover.png',

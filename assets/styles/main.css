@@ -2646,9 +2646,10 @@ audio {
 .lyrics-panel {
   --lyrics-active: var(--brand-blue);
   --lyrics-sung: var(--brand-copper);
+  position: relative;
   min-width: 0;
   padding-block: 0.3rem;
-  border-block: 1px solid var(--surface-border);
+  border-block-start: 1px solid var(--surface-border);
 }
 
 .lyrics-panel[hidden],
@@ -2668,6 +2669,12 @@ audio {
   justify-content: flex-end;
   align-items: center;
   gap: 0.3rem;
+}
+
+.lyrics-panel:has(.lyrics-panel__browser:not([hidden])):not(:has(.lyrics-panel__status:not([hidden]))) .lyrics-panel__controls {
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline-end: 0;
 }
 
 .lyrics-panel__file-menu {

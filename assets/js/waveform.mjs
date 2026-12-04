@@ -50,7 +50,7 @@ export function bindWaveform(audio, seek, formatTime) {
     context.clearRect(0, 0, width, height);
     context.fillStyle = color;
     peaks.forEach((peak, i) => {
-      const level = Math.min(1, (peak / maxPeak) ** 0.4 * 1.24);
+      const level = (peak / maxPeak) ** 0.7;
       const heightPx = Math.max(2, level * (height - 8));
       context.fillRect(i * stride, (height - heightPx) / 2, Math.max(1, stride * 0.72), heightPx);
     });
