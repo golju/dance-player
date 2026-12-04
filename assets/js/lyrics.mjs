@@ -115,8 +115,12 @@ export function bindLyrics(audio, audioFile, strings) {
     error = '';
     try {
       if (file.size > MAX_BYTES) throw new Error('size');
-      const source = await file.text();
+      const bytes = new Uint8Array(await file.arrayBuffer());
       if (pending !== request) return;
+      let encoding = 'utf-8';
+      if (bytes[0] === 0xff && bytes[1] === 0xfe) encoding = 'utf-16le';
+      if (bytes[0] === 0xfe && bytes[1] === 0xff) encoding = 'utf-16be';
+      const source = new TextDecoder(encoding).decode(bytes);
       const parsed = parseLrc(source);
       if (!parsed.some((cue) => cue.text)) throw new Error('no lyrics');
       cues = parsed;

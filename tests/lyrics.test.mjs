@@ -62,7 +62,7 @@ test('player binds imports, media events, errors, persistence and track changes'
   const emit = (node, type) => node.dispatchEvent(new Event(type));
   const selectTrack = (value) => { file.files = [value]; emit(file, 'change'); };
   const selectLyrics = async (value, name = 'rehearsal.lrc') => {
-    elements['lyrics-file'].files = [{ name, size: value.length, text: async () => value }];
+    elements['lyrics-file'].files = [new File([value], name)];
     emit(elements['lyrics-file'], 'change');
     await new Promise(setImmediate);
   };
@@ -83,6 +83,12 @@ test('player binds imports, media events, errors, persistence and track changes'
     assert.equal(elements['lyrics-next'].textContent, 'Third');
     seek(2.2, 'seeked');
     assert.equal(elements['lyrics-current'].textContent, 'Second');
+    const utf16le = Buffer.from('\uFEFF[00:02.00]Вторая строка', 'utf16le');
+    await selectLyrics(utf16le);
+    assert.equal(elements['lyrics-current'].textContent, 'Вторая строка');
+    await selectLyrics(Buffer.from(utf16le).swap16());
+    assert.equal(elements['lyrics-current'].textContent, 'Вторая строка');
+    await selectLyrics('[00:02.00]Second');
     await selectLyrics('invalid');
     assert.equal(elements['lyrics-status'].textContent, 'Invalid');
     assert.equal(elements['lyrics-current'].textContent, 'Second');
