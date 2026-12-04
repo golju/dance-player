@@ -40,19 +40,27 @@ test('player binds imports, media events, errors, persistence and track changes'
     textContent = '';
     files = [];
     currentTime = 0;
-    classList = { toggle() {} };
+    classList = { toggle() {}, add() {}, remove() {} };
     setAttribute() {}
+    removeAttribute() {}
+    append() {}
+    replaceChildren() {}
+    scrollTo() {}
+    getBoundingClientRect() { return { top: 0, height: 100 }; }
     focus() { this.focused = true; }
     click() { this.dispatchEvent(new Event('click')); }
   }
-  const ids = ['lyrics-panel','lyrics-file','lyrics-pick','lyrics-remove','lyrics-details','lyrics-current','lyrics-next','lyrics-status','lyrics-toggle','lyrics-browser','lyrics-scroll','lyrics-follow'];
+  const ids = ['lyrics-panel','lyrics-file','lyrics-pick','lyrics-remove','lyrics-details','lyrics-current','lyrics-next','lyrics-status','lyrics-toggle','lyrics-browser','lyrics-scroll','lyrics-follow','lyrics-file-menu','lyrics-replace'];
   const elements = Object.fromEntries(ids.map((id) => [id, new FakeElement()]));
   const doc = new FakeElement();
   doc.getElementById = (id) => elements[id];
+  doc.createElement = () => new FakeElement();
   const storage = new Map();
   const oldDoc = globalThis.document;
+  const oldMatchMedia = globalThis.matchMedia;
   const oldStorage = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
   globalThis.document = doc;
+  globalThis.matchMedia = () => ({ matches: true });
   Object.defineProperty(globalThis, 'localStorage', {
     configurable: true, value: {
       getItem: (key) => storage.get(key),
@@ -106,6 +114,8 @@ test('player binds imports, media events, errors, persistence and track changes'
   } finally {
     if (oldDoc === undefined) delete globalThis.document;
     else globalThis.document = oldDoc;
+    if (oldMatchMedia === undefined) delete globalThis.matchMedia;
+    else globalThis.matchMedia = oldMatchMedia;
     if (oldStorage) Object.defineProperty(globalThis, 'localStorage', oldStorage);
     else delete globalThis.localStorage;
   }

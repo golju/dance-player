@@ -45,6 +45,12 @@
       </header>
 
       <main class="card">
+        <div class="project-picker" id="project-picker" hidden>
+          <label class="field-label" for="choreography-project" data-i18n="projects_title">Choreographies</label>
+          <select id="choreography-project">
+            <option value="" data-i18n="projects_choose">Choose a project</option>
+          </select>
+        </div>
         <section class="track-panel" data-i18n-attr="aria-label:track_panel_aria">
           <div class="track-panel__hero">
             <input
@@ -191,8 +197,7 @@
             <div class="lyrics-panel__actions">
               <input id="lyrics-file" type="file" accept=".lrc,text/plain" hidden />
               <button class="btn-secondary lyrics-panel__button" type="button" id="lyrics-pick">Add lyrics (.lrc)</button>
-              <button class="btn-secondary lyrics-panel__button" type="button" id="lyrics-toggle" aria-controls="lyrics-browser" aria-expanded="false" data-i18n="lyrics_browse" hidden>Browse lyrics</button>
-              <button class="btn-secondary lyrics-panel__button" type="button" id="lyrics-remove" data-i18n="lyrics_remove" hidden>Remove</button>
+              <button class="btn-secondary lyrics-panel__button" type="button" id="lyrics-toggle" aria-controls="lyrics-browser" aria-expanded="false" hidden>Browse lyrics</button>
             </div>
           </div>
           <p class="lyrics-panel__status" id="lyrics-status" role="status" hidden></p>
@@ -200,10 +205,24 @@
             <p class="lyrics-panel__current" id="lyrics-current" dir="auto"></p>
             <p class="lyrics-panel__next" id="lyrics-next" dir="auto"></p>
           </div>
-          <div id="lyrics-browser" hidden>
+          <div class="lyrics-panel__browser" id="lyrics-browser" hidden>
             <div class="lyrics-panel__scroll" id="lyrics-scroll" role="region" aria-labelledby="lyrics-label" tabindex="0"></div>
-            <button class="btn-secondary lyrics-panel__button" type="button" id="lyrics-follow" aria-pressed="true" data-i18n="lyrics_follow">Follow playback</button>
+            <button class="btn-secondary lyrics-panel__button lyrics-panel__follow" type="button" id="lyrics-follow" data-i18n="lyrics_follow" hidden>Back to current line</button>
           </div>
+          <details class="lyrics-panel__file-menu" id="lyrics-file-menu" hidden>
+            <summary data-i18n="lyrics_file_menu">Lyrics file</summary>
+            <div class="lyrics-panel__actions">
+              <button class="btn-secondary lyrics-panel__button" type="button" id="lyrics-replace" data-i18n="lyrics_change">Change lyrics</button>
+              <button class="btn-secondary lyrics-panel__button" type="button" id="lyrics-remove" data-i18n="lyrics_remove">Remove</button>
+            </div>
+          </details>
+          <details class="lyrics-panel__file" id="lyrics-file-menu" hidden>
+            <summary data-i18n="lyrics_file_menu">Lyrics file</summary>
+            <div class="lyrics-panel__actions">
+              <button class="btn-secondary lyrics-panel__button" type="button" id="lyrics-replace" data-i18n="lyrics_change">Change lyrics</button>
+              <button class="btn-secondary lyrics-panel__button" type="button" id="lyrics-remove" data-i18n="lyrics_remove">Remove</button>
+            </div>
+          </details>
         </section>
 
         <div class="field row-2">

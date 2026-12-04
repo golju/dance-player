@@ -1,4 +1,5 @@
 import { bindLyrics } from './lyrics.mjs';
+import { projects } from './projects.js';
 /** Dance Player — local file, countdown, fixed start offset. */
 
 import { applyLang, getCurrentLocale, getStrings, readStoredLang } from './i18n/apply.js';
@@ -627,31 +628,49 @@ function revokeUrl() {
   }
 }
 
+function loadTrack(src, title) {
+  if (src) {
+    els.audio.src = src;
+    els.trackName.textContent = title;
+    els.trackName.title = title;
+  } else {
+    els.audio.removeAttribute('src');
+    els.trackName.textContent = getStrings(getCurrentLocale()).track_none;
+    els.trackName.removeAttribute('title');
+    clampStartSecToMax();
+  }
+  els.audio.load();
+  syncStartFieldAvailability();
+  syncTransport();
+  syncActionButtons();
+  syncTrackMeta();
+}
+
 function bindFile() {
   els.fileBtn.addEventListener('click', () => els.file.click());
-
+  const projectSelect = document.getElementById('choreography-project');
   els.file.addEventListener('change', () => {
     const file = els.file.files?.[0];
+    projectSelect.value = '';
     revokeUrl();
-    if (!file) {
-      els.trackName.textContent = getStrings(getCurrentLocale()).track_none;
-      els.trackName.removeAttribute('title');
-      els.audio.removeAttribute('src');
-      clampStartSecToMax();
-      syncTransport();
-      syncActionButtons();
-      syncTrackMeta();
-      return;
-    }
-    objectUrl = URL.createObjectURL(file);
-    els.audio.src = objectUrl;
-    void els.audio.load();
-    els.trackName.textContent = file.name;
-    els.trackName.title = file.name;
-    syncStartFieldAvailability();
-    syncTransport();
-    syncActionButtons();
-    syncTrackMeta();
+    if (file) objectUrl = URL.createObjectURL(file);
+    loadTrack(objectUrl, file?.name);
+  });
+}
+
+function bindProjects(loadProjectLyrics) {
+  if (!projects.length) return;
+  const select = document.getElementById('choreography-project');
+  select.options[0].disabled = true;
+  for (const project of projects) select.add(new Option(project.title, project.id));
+  document.getElementById('project-picker').hidden = false;
+  select.addEventListener('change', () => {
+    const project = projects.find(({ id }) => id === select.value);
+    if (!project) return;
+    els.file.value = '';
+    revokeUrl();
+    loadTrack(project.audio, project.title);
+    loadProjectLyrics(project.id, project.lyrics);
   });
 }
 
@@ -1002,9 +1021,10 @@ function init() {
   syncTransport();
   wireLangSelect();
   bindFile();
-  bindLyrics(els.audio, els.file, () => getStrings(getCurrentLocale()), (seconds) => {
+  const loadProjectLyrics = bindLyrics(els.audio, els.file, () => getStrings(getCurrentLocale()), (seconds) => {
     seekToRatio(seconds / getDuration());
   });
+  bindProjects(loadProjectLyrics);
   bindControls();
   bindTransportScrub();
   bindStartField();

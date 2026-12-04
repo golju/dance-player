@@ -93,6 +93,8 @@ export function bindLyrics(audio, audioFile, strings, seek) {
   const browser = document.getElementById('lyrics-browser');
   const scroll = document.getElementById('lyrics-scroll');
   const follow = document.getElementById('lyrics-follow');
+  const fileMenu = document.getElementById('lyrics-file-menu');
+  const replace = document.getElementById('lyrics-replace');
   let key = '';
   let cues = [];
   let name = '';
@@ -107,7 +109,7 @@ export function bindLyrics(audio, audioFile, strings, seek) {
 
   function setFollowing(value) {
     following = value;
-    follow.setAttribute('aria-pressed', String(value));
+    follow.hidden = value;
   }
 
   function centerRow() {
@@ -125,11 +127,17 @@ export function bindLyrics(audio, audioFile, strings, seek) {
     activeRow = activeWord = undefined;
     rows = cues.map((cue) => {
       if (!cue.text) return null;
-      const element = document.createElement('div');
+      const element = document.createElement(cue.parts ? 'div' : 'button');
       element.className = 'lyrics-panel__row';
       element.dir = 'auto';
       const words = [];
-      for (const part of cue.parts ?? [cue]) {
+      if (!cue.parts) {
+        element.type = 'button';
+        element.classList.add('lyrics-panel__line-button');
+        element.textContent = cue.text;
+        element.addEventListener('click', () => seek(cue.time / 1000));
+      }
+      for (const part of cue.parts ?? []) {
         const text = part.text.trim();
         if (!text) {
           element.append(part.text);
@@ -141,7 +149,7 @@ export function bindLyrics(audio, audioFile, strings, seek) {
         button.textContent = text;
         button.addEventListener('click', () => seek(part.time / 1000));
         element.append(part.text.match(/^\s*/)[0], button, part.text.match(/\s*$/)[0]);
-        if (cue.parts) words.push({ element: button, time: part.time });
+        words.push({ element: button, time: part.time });
       }
       return { element, words };
     });
@@ -181,12 +189,14 @@ export function bindLyrics(audio, audioFile, strings, seek) {
     if (!cues.length) open = false;
     details.hidden = !cues.length || open;
     toggle.hidden = !cues.length;
+    setText(toggle, open ? s.lyrics_collapse : s.lyrics_browse);
     toggle.setAttribute('aria-expanded', String(open));
     browser.hidden = !open;
     renderBrowser(index);
-    remove.hidden = !cues.length;
+    fileMenu.hidden = !cues.length;
+    pick.hidden = Boolean(cues.length);
     panel.hidden = !key;
-    setText(pick, cues.length ? s.lyrics_change : s.lyrics_add);
+    setText(pick, s.lyrics_add);
     setText(status, error ? s[error] : name);
     status.hidden = !error && !name;
     status.classList.toggle('lyrics-panel__status--error', Boolean(error));
@@ -198,8 +208,9 @@ export function bindLyrics(audio, audioFile, strings, seek) {
     if (open && following) centerRow();
   });
   follow.addEventListener('click', () => {
-    setFollowing(!following);
-    if (following) centerRow();
+    scroll.focus({ preventScroll: true });
+    setFollowing(true);
+    centerRow();
   });
   for (const event of ['wheel', 'touchmove']) {
     scroll.addEventListener(event, () => setFollowing(false), { passive: true });
@@ -211,27 +222,34 @@ export function bindLyrics(audio, audioFile, strings, seek) {
     if (['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End'].includes(event.key)) setFollowing(false);
   });
 
-  function changeTrack() {
+  function loadTrack(trackKey) {
     request++;
-    const file = audioFile.files?.[0];
-    key = file ? JSON.stringify([file.name, file.size, file.lastModified]) : '';
+    key = trackKey;
     const saved = key && readTracks().find((record) => record.key === key);
     cues = saved ? parseLrc(saved.source) : [];
     name = cues.length ? saved.name : '';
+    open = Boolean(cues.length);
+    fileMenu.open = false;
     error = '';
     setFollowing(true);
     input.value = '';
     render();
+    return Boolean(saved);
+  }
+
+  function changeTrack() {
+    const file = audioFile.files?.[0];
+    loadTrack(file ? JSON.stringify([file.name, file.size, file.lastModified]) : '');
   }
 
   pick.addEventListener('click', () => input.click());
-  input.addEventListener('change', async () => {
-    const file = input.files?.[0];
-    input.value = '';
-    if (!file || !key) return;
+  replace.addEventListener('click', () => input.click());
+  async function importLyrics(getFile, remember) {
     const pending = ++request;
     error = '';
     try {
+      const file = await getFile();
+      if (pending !== request) return;
       if (file.size > MAX_BYTES) throw new Error('size');
       const bytes = new Uint8Array(await file.arrayBuffer());
       if (pending !== request) return;
@@ -243,16 +261,25 @@ export function bindLyrics(audio, audioFile, strings, seek) {
       if (!parsed.some((cue) => cue.text)) throw new Error('no lyrics');
       cues = parsed;
       name = file.name;
-      persist(key, { name, source });
+      open = true;
+      fileMenu.open = false;
+      setFollowing(true);
+      if (remember) persist(key, { name, source });
     } catch (e) {
       if (pending !== request) return;
       error = e.message === 'size' ? 'lyrics_too_large' : 'lyrics_invalid';
     }
     render();
+    if (remember && !error) toggle.focus({ preventScroll: true });
+  }
+  input.addEventListener('change', () => {
+    const file = input.files?.[0];
+    input.value = '';
+    if (file && key) void importLyrics(() => file, true);
   });
   remove.addEventListener('click', () => {
     request++;
-    persist(key);
+    persist(key, key.startsWith('project:') ? { name: '', source: '' } : undefined);
     cues = [];
     name = '';
     error = '';
@@ -265,4 +292,12 @@ export function bindLyrics(audio, audioFile, strings, seek) {
   }
   document.addEventListener('dance-player:lang', render);
   changeTrack();
+  return function loadProjectLyrics(id, url) {
+    const hasSavedChoice = loadTrack(`project:${id}`);
+    if (!hasSavedChoice && url) void importLyrics(async () => {
+      const response = await fetch(url);
+      if (!response.ok) throw new Error('lyrics fetch failed');
+      return new File([await response.blob()], url.split('/').pop());
+    }, false);
+  };
 }
