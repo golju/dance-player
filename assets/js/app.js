@@ -1,3 +1,4 @@
+import { bindLyrics } from './lyrics.mjs';
 /** Dance Player — local file, countdown, fixed start offset. */
 
 import { applyLang, getCurrentLocale, getStrings, readStoredLang } from './i18n/apply.js';
@@ -888,6 +889,7 @@ function bindControls() {
       const ae = document.activeElement;
       if (ae instanceof Element && ae.closest('#delay-chips')) return;
       if (ae instanceof Element && ae.closest('#btn-set-start-current')) return;
+      if (ae instanceof Element && ae.closest('#lyrics-panel button')) return;
       if (
         ae === els.playPause ||
         ae === els.playCountdown ||
@@ -1000,6 +1002,7 @@ function init() {
   syncTransport();
   wireLangSelect();
   bindFile();
+  bindLyrics(els.audio, els.file, () => getStrings(getCurrentLocale()));
   bindControls();
   bindTransportScrub();
   bindStartField();

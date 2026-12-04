@@ -2627,3 +2627,36 @@ input[type='range']::-moz-range-thumb {
 audio {
   display: none;
 }
+
+/* Synchronized lyrics stay out of the way until a local track is selected. */
+.lyrics-panel {
+  min-width: 0;
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius-lg);
+  padding: 0.65rem 0.8rem;
+  background: color-mix(in srgb, var(--surface) 72%, transparent);
+}
+.lyrics-panel[hidden],
+.lyrics-panel [hidden] { display: none; }
+.lyrics-panel__header,
+.lyrics-panel__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+.lyrics-panel__header { justify-content: space-between; }
+.lyrics-panel__header .field-label { margin: 0; align-items: center; }
+.lyrics-panel__button { font-size: 0.76rem; min-height: 2rem; padding: 0.3rem 0.65rem; }
+.lyrics-panel__status { color: var(--ink-muted); font-size: 0.72rem; margin-top: 0.3rem; overflow-wrap: anywhere; }
+.lyrics-panel__status--error { color: var(--danger); }
+.lyrics-panel__lines {
+  margin-top: 0.45rem;
+  min-height: 3.65rem;
+  text-align: center;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+.lyrics-panel__current { color: var(--ink); font-size: clamp(1.05rem, 3.5vw, 1.55rem); font-weight: 800; }
+.lyrics-panel__next { color: var(--ink-muted); font-size: 0.88rem; margin-top: 0.18rem; }
+.lyrics-panel__current:empty::before { content: '\00a0'; }

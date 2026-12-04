@@ -185,6 +185,22 @@
           </div>
         </section>
 
+        <section class="lyrics-panel" id="lyrics-panel" aria-labelledby="lyrics-label" hidden>
+          <div class="lyrics-panel__header">
+            <h2 class="field-label" id="lyrics-label" data-i18n="lyrics_title">Lyrics</h2>
+            <div class="lyrics-panel__actions">
+              <input id="lyrics-file" type="file" accept=".lrc,text/plain" hidden />
+              <button class="btn-secondary lyrics-panel__button" type="button" id="lyrics-pick">Add lyrics (.lrc)</button>
+              <button class="btn-secondary lyrics-panel__button" type="button" id="lyrics-remove" data-i18n="lyrics_remove" hidden>Remove</button>
+            </div>
+          </div>
+          <p class="lyrics-panel__status" id="lyrics-status" role="status" hidden></p>
+          <div class="lyrics-panel__lines" id="lyrics-details" hidden>
+            <p class="lyrics-panel__current" id="lyrics-current" dir="auto"></p>
+            <p class="lyrics-panel__next" id="lyrics-next" dir="auto"></p>
+          </div>
+        </section>
+
         <div class="field row-2">
           <div class="row-2__section row-2__section--start">
             <div class="start-picker" id="start-picker">

@@ -3,6 +3,12 @@
  */
 export const STRINGS = {
   en: {
+    lyrics_title: 'Lyrics',
+    lyrics_add: 'Add lyrics (.lrc)',
+    lyrics_change: 'Change lyrics',
+    lyrics_remove: 'Remove',
+    lyrics_invalid: 'Could not read timed lines. Choose a .lrc file with timestamps.',
+    lyrics_too_large: 'This .lrc file is too large (96 KB max).',
     meta_title: 'Dance Player — for classes',
     meta_description:
       'Pick a local audio file, optional start timer, and start from a fixed second.',
@@ -66,6 +72,12 @@ export const STRINGS = {
   },
 
   el: {
+    lyrics_title: 'Στίχοι',
+    lyrics_add: 'Προσθήκη στίχων (.lrc)',
+    lyrics_change: 'Αλλαγή στίχων',
+    lyrics_remove: 'Αφαίρεση',
+    lyrics_invalid: 'Δεν βρέθηκαν χρονισμένοι στίχοι. Επίλεξε αρχείο .lrc με χρονικές σημάνσεις.',
+    lyrics_too_large: 'Το αρχείο .lrc είναι πολύ μεγάλο (έως 96 KB).',
     meta_title: 'Dance Player — για μαθήματα',
     meta_description:
       'Τοπικό αρχείο ήχου, καθυστέρηση πριν την εκκίνηση και σταθερό δευτερόλεπτο έναρξης.',
@@ -129,6 +141,12 @@ export const STRINGS = {
   },
 
   ru: {
+    lyrics_title: 'Текст песни',
+    lyrics_add: 'Добавить текст (.lrc)',
+    lyrics_change: 'Заменить текст',
+    lyrics_remove: 'Убрать',
+    lyrics_invalid: 'Не удалось найти строки с таймкодами. Выбери файл .lrc.',
+    lyrics_too_large: 'Файл .lrc слишком большой (максимум 96 КБ).',
     meta_title: 'Dance Player — для занятий',
     meta_description:
       'Выбор аудиофайла, пауза перед стартом и фиксированная секунда начала.',
