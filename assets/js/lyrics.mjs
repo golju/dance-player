@@ -110,6 +110,7 @@ export function bindLyrics(audio, audioFile, strings, seek) {
   let rows = [];
   let activeRow;
   let activeWord;
+  let filledWords = 0;
   let animationFrame = null;
 
   function setFollowing(value) {
@@ -130,6 +131,7 @@ export function bindLyrics(audio, audioFile, strings, seek) {
   function buildRows() {
     renderedCues = cues;
     activeRow = activeWord = undefined;
+    filledWords = 0;
     rows = cues.map((cue, index) => {
       if (!cue.text) return null;
       const element = document.createElement(cue.parts ? 'div' : 'button');
@@ -181,6 +183,10 @@ export function bindLyrics(audio, audioFile, strings, seek) {
     if (renderedCues !== cues) buildRows();
     const row = audio.ended ? null : rows[index];
     if (row !== activeRow) {
+      for (const word of activeRow?.words.slice(0, filledWords) ?? []) {
+        word.element.classList.remove('is-filled');
+      }
+      filledWords = 0;
       activeRow?.element.removeAttribute('aria-current');
       activeRow = row;
       activeRow?.element.setAttribute('aria-current', 'true');
@@ -188,6 +194,11 @@ export function bindLyrics(audio, audioFile, strings, seek) {
     }
     const time = audio.currentTime * 1000;
     const wordIndex = row?.words.findLastIndex((word) => word.time <= time) ?? -1;
+    const fillCount = Math.max(0, wordIndex);
+    for (let i = Math.min(filledWords, fillCount); i < Math.max(filledWords, fillCount); i++) {
+      row.words[i].element.classList.toggle('is-filled', i < fillCount);
+    }
+    filledWords = fillCount;
     const word = row?.words[wordIndex];
     if (word !== activeWord) {
       activeWord?.element.classList.remove('is-current');
