@@ -5,7 +5,9 @@ export const STRINGS = {
   en: {
     lyrics_title: 'Lyrics',
     projects_title: 'Choreographies',
-    projects_choose: 'Choose a project',
+    projects_close: 'Close',
+    projects_empty: 'No projects yet',
+    wave_seek: 'Seek on waveform',
     lyrics_add: 'Add lyrics (.lrc)',
     lyrics_change: 'Change lyrics',
     lyrics_remove: 'Remove',
@@ -38,7 +40,7 @@ export const STRINGS = {
 
     field_start_sec: 'Start time',
     start_short_label: 'Start',
-    btn_set_current: 'Set current',
+    btn_set_current: 'Set',
     btn_set_current_aria: 'Set start time to current playback position',
 
     start_manual_input_title:
@@ -69,7 +71,7 @@ export const STRINGS = {
     transport_track_aria: 'Position in track',
     transport_time_of: 'of',
 
-    hint_countdown: 'After you start — countdown',
+    countdown_cancel: 'Cancel countdown',
     countdown_starting_in: 'Starting in',
     countdown_seconds_label: 'seconds',
     countdown_will_start_prefix: 'Will start from',
@@ -78,7 +80,9 @@ export const STRINGS = {
   el: {
     lyrics_title: 'Στίχοι',
     projects_title: 'Χορογραφίες',
-    projects_choose: 'Επίλεξε χορογραφία',
+    projects_close: 'Κλείσιμο',
+    projects_empty: 'Δεν υπάρχουν ακόμα χορογραφίες',
+    wave_seek: 'Μετάβαση στην κυματομορφή',
     lyrics_add: 'Προσθήκη στίχων (.lrc)',
     lyrics_change: 'Αλλαγή στίχων',
     lyrics_remove: 'Αφαίρεση',
@@ -142,7 +146,7 @@ export const STRINGS = {
     transport_track_aria: 'Θέση στο κομμάτι',
     transport_time_of: 'από',
 
-    hint_countdown: 'Μετά την εκκίνηση — αντίστροφη μέτρηση',
+    countdown_cancel: 'Ακύρωση αντίστροφης μέτρησης',
     countdown_starting_in: 'Ξεκινά σε',
     countdown_seconds_label: 'δευτερόλεπτα',
     countdown_will_start_prefix: 'Θα ξεκινήσει από',
@@ -151,7 +155,9 @@ export const STRINGS = {
   ru: {
     lyrics_title: 'Текст песни',
     projects_title: 'Хореографии',
-    projects_choose: 'Выбрать проект',
+    projects_close: 'Закрыть',
+    projects_empty: 'Пока нет проектов',
+    wave_seek: 'Перемотка по звуковой волне',
     lyrics_add: 'Добавить текст (.lrc)',
     lyrics_change: 'Заменить текст',
     lyrics_remove: 'Убрать',
@@ -215,7 +221,7 @@ export const STRINGS = {
     transport_track_aria: 'Позиция в треке',
     transport_time_of: 'из',
 
-    hint_countdown: 'После запуска — обратный отсчёт',
+    countdown_cancel: 'Отменить отсчёт',
     countdown_starting_in: 'Старт через',
     countdown_seconds_label: 'секунд',
     countdown_will_start_prefix: 'Воспроизведение с',

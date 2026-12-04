@@ -103,28 +103,58 @@ export function bindLyrics(audio, audioFile, strings, seek) {
   let renderedCues;
   let rows = [];
   let activeRow;
+  let firstRow;
+  let previewRow;
   let activeWord;
   let filledWords = 0;
   let animationFrame = null;
 
+  let scrollFrame = null;
+
+  function stopAutoScroll() {
+    if (scrollFrame === null) return;
+    cancelAnimationFrame(scrollFrame);
+    scrollFrame = null;
+  }
+
   function setFollowing(value) {
     following = value;
     follow.hidden = value;
+    if (!value) stopAutoScroll();
   }
 
-  function scrollToCurrentLine() {
-    if (!activeRow) return;
-    const row = activeRow.element.getBoundingClientRect();
+  function scrollToCurrentLine(instant = false) {
+    stopAutoScroll();
+    const centeredRow = activeRow ?? previewRow;
+    if (!centeredRow) return;
+
+    const row = centeredRow.element.getBoundingClientRect();
     const viewport = scroll.getBoundingClientRect();
-    scroll.scrollTo({
-      top: scroll.scrollTop + (row.top + row.height / 2) - (viewport.top + viewport.height / 2),
-      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
-    });
+    const start = scroll.scrollTop;
+    const centerOffset = (row.top + row.height / 2) - (viewport.top + viewport.height / 2);
+    const target = Math.max(0, Math.min(start + centerOffset, scroll.scrollHeight - scroll.clientHeight));
+    const distance = target - start;
+    if (instant || Math.abs(distance) < 1 || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      scroll.scrollTo({ top: target, behavior: 'instant' });
+      return;
+    }
+
+    const duration = Math.min(340, 210 + Math.abs(distance) * 0.35);
+    let startedAt;
+    function animate(now) {
+      startedAt ??= now;
+      const progress = Math.min(1, (now - startedAt) / duration);
+      const eased = 1 - (1 - progress) ** 3;
+      scroll.scrollTop = start + distance * eased;
+      scrollFrame = progress < 1 ? requestAnimationFrame(animate) : null;
+    }
+    scrollFrame = requestAnimationFrame(animate);
   }
 
   function buildRows() {
+    stopAutoScroll();
     renderedCues = cues;
-    activeRow = activeWord = undefined;
+    activeRow = previewRow = activeWord = undefined;
     filledWords = 0;
     rows = cues.map((cue, index) => {
       if (!cue.text) return null;
@@ -168,14 +198,26 @@ export function bindLyrics(audio, audioFile, strings, seek) {
       }
       return { element, words, end: cue.end ?? cues[index + 1]?.time };
     });
-    scroll.replaceChildren(...rows.filter(Boolean).map(({ element }) => element));
+    const visibleRows = rows.filter(Boolean);
+    firstRow = visibleRows[0];
+    scroll.replaceChildren(...visibleRows.map(({ element }) => element));
     scroll.scrollTop = 0;
   }
 
   function renderBrowser(index) {
-    if (renderedCues !== cues) buildRows();
+    const rebuilt = renderedCues !== cues;
+    if (rebuilt) buildRows();
     const row = audio.ended ? null : rows[index];
-    if (row !== activeRow) {
+    const preview = !audio.ended && index < 0 ? firstRow : undefined;
+    const wasCentered = row && row === previewRow;
+    const previewChanged = preview !== previewRow;
+    if (previewChanged) {
+      previewRow?.element.removeAttribute('data-lyrics-preview');
+      previewRow = preview;
+      previewRow?.element.setAttribute('data-lyrics-preview', '');
+    }
+    const rowChanged = row !== activeRow;
+    if (rowChanged) {
       for (const word of activeRow?.words.slice(0, filledWords) ?? []) {
         word.element.classList.remove('is-filled');
       }
@@ -183,8 +225,8 @@ export function bindLyrics(audio, audioFile, strings, seek) {
       activeRow?.element.removeAttribute('aria-current');
       activeRow = row;
       activeRow?.element.setAttribute('aria-current', 'true');
-      if (following) scrollToCurrentLine();
     }
+    if (following && (rowChanged || previewChanged)) scrollToCurrentLine(rebuilt || Boolean(wasCentered));
     const time = audio.currentTime * 1000;
     const wordIndex = row?.words.findLastIndex((word) => word.time <= time) ?? -1;
     const fillCount = Math.max(0, wordIndex);
@@ -224,13 +266,13 @@ export function bindLyrics(audio, audioFile, strings, seek) {
   function render() {
     const s = strings();
     const index = activeCueIndex(cues, audio.currentTime);
+    panel.hidden = !key;
     browser.hidden = !cues.length;
     follow.hidden = !cues.length || following;
     renderBrowser(index);
     updateAnimation();
     fileMenu.hidden = !cues.length;
     pick.hidden = Boolean(cues.length);
-    panel.hidden = !key;
     setText(pick, s.lyrics_add);
     setText(status, error ? s[error] : '');
     status.hidden = !error;
@@ -272,6 +314,10 @@ export function bindLyrics(audio, audioFile, strings, seek) {
     const file = audioFile.files?.[0];
     loadTrack(file ? JSON.stringify([file.name, file.size, file.lastModified]) : '');
   }
+
+  document.addEventListener('click', (event) => {
+    if (fileMenu.open && !event.composedPath().includes(fileMenu)) fileMenu.open = false;
+  }, { capture: true });
 
   pick.addEventListener('click', () => input.click());
   replace.addEventListener('click', () => input.click());

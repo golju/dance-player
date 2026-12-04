@@ -1,5 +1,6 @@
+import { bindWaveform } from './waveform.mjs';
 import { bindLyrics } from './lyrics.mjs';
-import { projects } from './projects.js';
+import { projects } from './projects.js?v=feeling-good';
 /** Dance Player — local file, countdown, fixed start offset. */
 
 import { applyLang, getCurrentLocale, getStrings, readStoredLang } from './i18n/apply.js';
@@ -18,6 +19,7 @@ const els = {
   fileBtn: document.getElementById('pick-file-btn'),
   trackName: document.getElementById('track-name'),
   trackMeta: document.getElementById('track-meta'),
+  trackCover: document.getElementById('track-cover'),
   startPicker: document.getElementById('start-picker'),
   startTimeField: document.getElementById('start-time-field'),
   startReadoutSr: document.getElementById('start-readout-sr'),
@@ -28,9 +30,9 @@ const els = {
   goToStart: document.getElementById('btn-go-to-start'),
   playCountdown: document.getElementById('btn-play-countdown'),
   playCountdownLabel: document.getElementById('btn-play-countdown-label'),
-  countdownStage: document.getElementById('countdown-stage'),
-  countdownIdle: document.getElementById('countdown-idle'),
-  countdownActive: document.getElementById('countdown-active'),
+  countdownStage: /** @type {HTMLDialogElement} */ (document.getElementById('countdown-stage')),
+  countdownHeading: document.getElementById('countdown-heading'),
+  countdownToggle: document.getElementById('countdown-toggle'),
   countdown: document.getElementById('countdown-num'),
   countdownPillTime: document.getElementById('countdown-pill-time'),
   audio: document.getElementById('player'),
@@ -71,18 +73,21 @@ function isCountdownSoundEnabled() {
   return !!els.countdownSound?.checked;
 }
 
-function ensureCountdownAudioContext() {
+async function unlockCountdownAudio() {
+  if (!isCountdownSoundEnabled()) return;
   const Ctx = window.AudioContext || window.webkitAudioContext;
-  if (!Ctx) return null;
-  if (!countdownAudioCtx) countdownAudioCtx = new Ctx();
-  if (countdownAudioCtx.state === 'suspended') void countdownAudioCtx.resume();
-  return countdownAudioCtx;
+  if (!Ctx) return;
+  try {
+    if (!countdownAudioCtx || countdownAudioCtx.state === 'closed') countdownAudioCtx = new Ctx();
+    if (countdownAudioCtx.state !== 'running') await countdownAudioCtx.resume();
+  } catch {
+    // The timer remains usable if the browser blocks audio.
+  }
 }
 
 function playCountdownBeep(isFinal = false) {
-  if (!isCountdownSoundEnabled()) return;
-  const ctx = ensureCountdownAudioContext();
-  if (!ctx) return;
+  const ctx = countdownAudioCtx;
+  if (!isCountdownSoundEnabled() || ctx?.state !== 'running') return;
   try {
     const now = ctx.currentTime;
     const duration = isFinal ? 0.34 : 0.17;
@@ -485,29 +490,23 @@ function setCountdownDisplayedSeconds(n) {
 
 function enterCountdownMode(totalSec) {
   countdownTotalSec = totalSec;
-  if (!els.countdownIdle || !els.countdownActive || !els.countdownStage || !els.countdown) return;
-  els.countdownIdle.hidden = true;
-  els.countdownActive.hidden = false;
+  syncCountdownCopy();
+  if (!els.countdownStage.open) els.countdownStage.showModal();
   els.countdownStage.classList.add('countdown--ticking');
   els.countdown.classList.add('is-ticking');
   updateCountdownRing(countdownTotalSec * 1000);
   setCountdownDisplayedSeconds(totalSec);
   lastDisplayedSec = totalSec;
-  playCountdownBeep(totalSec === 1);
   if (els.countdownPillTime) els.countdownPillTime.textContent = formatTime(countdownResumeAtSec);
 }
 
 function setCountdownIdle() {
   countdownTotalSec = 0;
   lastDisplayedSec = null;
-  if (!els.countdownStage || !els.countdownIdle || !els.countdownActive || !els.countdown) return;
   els.countdownStage.style.removeProperty('--countdown-pct');
   els.countdownStage.classList.remove('countdown--ticking');
   els.countdown.classList.remove('is-ticking', 'countdown-num--double');
-  els.countdownIdle.hidden = false;
-  els.countdownActive.hidden = true;
-  const hint = els.countdownIdle.querySelector('[data-i18n="hint_countdown"]');
-  if (hint) hint.textContent = getStrings(getCurrentLocale()).hint_countdown;
+  if (els.countdownStage.open) els.countdownStage.close();
 }
 
 function formatTime(seconds) {
@@ -628,7 +627,12 @@ function revokeUrl() {
   }
 }
 
-function loadTrack(src, title) {
+function loadTrack(src, title, cover) {
+  els.trackCover.hidden = !cover;
+  if (cover) els.trackCover.src = cover;
+  else els.trackCover.removeAttribute('src');
+  clearTick();
+  setCountdownIdle();
   if (src) {
     els.audio.src = src;
     els.trackName.textContent = title;
@@ -646,37 +650,67 @@ function loadTrack(src, title) {
   syncTrackMeta();
 }
 
-function bindFile() {
+function bindFile(loadWaveform) {
   els.fileBtn.addEventListener('click', () => els.file.click());
-  const projectSelect = document.getElementById('choreography-project');
   els.file.addEventListener('change', () => {
     const file = els.file.files?.[0];
-    projectSelect.value = '';
     revokeUrl();
     if (file) objectUrl = URL.createObjectURL(file);
     loadTrack(objectUrl, file?.name);
+    void loadWaveform(file);
   });
 }
 
-function bindProjects(loadProjectLyrics) {
+function bindProjects(loadProjectLyrics, loadWaveform) {
+  const dialog = /** @type {HTMLDialogElement} */ (document.getElementById('projects-dialog'));
+  document.getElementById('open-projects').addEventListener('click', () => dialog.showModal());
+  document.getElementById('close-projects').addEventListener('click', () => dialog.close());
+
   if (!projects.length) return;
-  const select = document.getElementById('choreography-project');
-  select.options[0].disabled = true;
-  for (const project of projects) select.add(new Option(project.title, project.id));
-  document.getElementById('project-picker').hidden = false;
-  select.addEventListener('change', () => {
-    const project = projects.find(({ id }) => id === select.value);
-    if (!project) return;
-    els.file.value = '';
-    revokeUrl();
-    loadTrack(project.audio, project.title);
-    loadProjectLyrics(project.id, project.lyrics);
-  });
+  const tiles = document.getElementById('project-tiles');
+  document.getElementById('project-picker-empty').hidden = true;
+  tiles.hidden = false;
+  for (const project of projects) {
+    const tile = document.createElement('button');
+    tile.type = 'button';
+    tile.className = 'btn-secondary projects-dialog__tile';
+    if (project.cover) {
+      const cover = document.createElement('img');
+      cover.className = 'projects-dialog__cover';
+      cover.src = project.cover;
+      cover.alt = '';
+      tile.append(cover);
+    }
+    const label = document.createElement('span');
+    label.textContent = project.title;
+    tile.append(label);
+    tile.addEventListener('click', () => {
+      dialog.close();
+      els.file.value = '';
+      revokeUrl();
+      loadTrack(project.audio, project.title, project.cover);
+      void loadWaveform(project.audio);
+      loadProjectLyrics(project.id, project.lyrics);
+    });
+    tiles.append(tile);
+  }
 }
 
 function startSecForPlayback() {
   const max = getDuration() > 0 ? getStartSecMax() : 360000;
   return Math.round(clamp(parseStartSecFromField(), 0, max));
+}
+
+function syncCountdownCopy() {
+  const strings = getStrings(getCurrentLocale());
+  els.countdownHeading.textContent = strings.countdown_starting_in;
+  els.countdownToggle.setAttribute('aria-label', strings.countdown_cancel);
+}
+
+function cancelCountdown() {
+  clearTick();
+  setCountdownIdle();
+  syncActionButtons();
 }
 
 async function resumeAfterCountdown() {
@@ -741,21 +775,26 @@ function playWithCountdown() {
 
   countdownResumeAtSec = Math.round(clamp(els.audio.currentTime, 0, d));
 
+  const soundReady = unlockCountdownAudio();
   persist();
   els.audio.pause();
   clearTick();
   countEndMs = Date.now() + delaySec * 1000;
+  const deadline = countEndMs;
   enterCountdownMode(delaySec);
   tick = requestAnimationFrame(countdownLoop);
+  void soundReady.then(() => {
+    if (tick !== null && countEndMs === deadline && Date.now() < deadline - (delaySec - 1) * 1000) {
+      playCountdownBeep();
+    }
+  });
   syncActionButtons();
 }
 
 function pausePlayback() {
   if (!els.audio.src) return;
   if (tick !== null) {
-    clearTick();
-    setCountdownIdle();
-    syncActionButtons();
+    cancelCountdown();
     return;
   }
   if (els.audio.paused) return;
@@ -798,7 +837,7 @@ function bindDelayChips() {
   if (els.countdownSound) {
     els.countdownSound.addEventListener('change', () => {
       persist();
-      if (els.countdownSound.checked) ensureCountdownAudioContext();
+      void unlockCountdownAudio();
     });
   }
 
@@ -895,15 +934,23 @@ function bindControls() {
     syncActionButtons();
   });
 
+  els.countdownToggle.addEventListener('click', cancelCountdown);
+  els.countdownStage.addEventListener('cancel', (event) => {
+    event.preventDefault();
+    cancelCountdown();
+  });
+
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState !== 'visible') return;
     if (!els.countdownStage?.classList.contains('countdown--ticking')) return;
+    void unlockCountdownAudio();
     const leftMs = Math.max(0, countEndMs - Date.now());
     updateCountdownRing(leftMs);
     if (tick === null && leftMs > 0) tick = requestAnimationFrame(countdownLoop);
   });
 
   document.addEventListener('keydown', (e) => {
+    if (document.querySelector('dialog[open]')) return;
     if (e.code === 'Space') {
       const ae = document.activeElement;
       if (ae instanceof Element && ae.closest('#delay-chips')) return;
@@ -998,10 +1045,7 @@ function wireLangSelect() {
 }
 
 function refreshDynamicCopy() {
-  if (!els.countdownStage?.classList.contains('countdown--ticking')) {
-    const hint = els.countdownIdle?.querySelector('[data-i18n="hint_countdown"]');
-    if (hint) hint.textContent = getStrings(getCurrentLocale()).hint_countdown;
-  }
+  syncCountdownCopy();
   if (!els.audio.src) {
     els.trackName.textContent = getStrings(getCurrentLocale()).track_none;
     els.trackName.removeAttribute('title');
@@ -1020,11 +1064,12 @@ function init() {
   setCountdownIdle();
   syncTransport();
   wireLangSelect();
-  bindFile();
-  const loadProjectLyrics = bindLyrics(els.audio, els.file, () => getStrings(getCurrentLocale()), (seconds) => {
-    seekToRatio(seconds / getDuration());
-  });
-  bindProjects(loadProjectLyrics);
+  const strings = () => getStrings(getCurrentLocale());
+  const seek = (seconds) => seekToRatio(seconds / getDuration());
+  const loadWaveform = bindWaveform(els.audio, seek, formatTime);
+  bindFile(loadWaveform);
+  const loadProjectLyrics = bindLyrics(els.audio, els.file, strings, seek);
+  bindProjects(loadProjectLyrics, loadWaveform);
   bindControls();
   bindTransportScrub();
   bindStartField();
