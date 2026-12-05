@@ -2993,12 +2993,10 @@ audio {
 }
 
 @media (display-mode: standalone) and (max-width: 40rem) {
-  /* Pin the page to the screen instead of trusting 100dvh, which jumps while the app launches. */
+  /* 100dvh is what reaches the bottom of the screen in the installed iPhone app;
+     `position: fixed; inset: 0` stops ~67pt short and leaves a flat band. */
   body {
-    position: fixed;
-    inset: 0;
-    height: auto;
-    min-height: 0;
+    height: 100dvh;
     overflow: hidden;
     padding-inline: 0;
     padding-bottom: 0;

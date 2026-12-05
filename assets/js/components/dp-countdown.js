@@ -11,7 +11,7 @@
  *   event "countdown-end"    — the time ran out
  *   event "countdown-cancel" — the user cancelled (button or Esc)
  */
-import { haptic } from '../core/haptics.js?v=ui-7';
+import { haptic } from '../core/haptics.js?v=ui-8';
 
 export class DpCountdown extends HTMLElement {
   #dialog = null;

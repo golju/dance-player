@@ -1,9 +1,9 @@
 import { bindWaveform } from './waveform.mjs?v=prepared-waveforms';
 import { bindLyrics } from './lyrics.mjs';
 import { projects } from './projects.js?v=prepared-waveforms';
-import './components/dp-projects-dialog.js?v=ui-7';
-import './components/dp-countdown.js?v=ui-7';
-import { bindButtonHaptics } from './core/haptics.js?v=ui-7';
+import './components/dp-projects-dialog.js?v=ui-8';
+import './components/dp-countdown.js?v=ui-8';
+import { bindButtonHaptics } from './core/haptics.js?v=ui-8';
 /** Dance Player — local file, countdown, fixed start offset. */
 
 import { applyLang, getCurrentLocale, getStrings, readStoredLang } from './i18n/apply.js';
