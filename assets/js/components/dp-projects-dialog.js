@@ -19,12 +19,18 @@ export class DpProjectsDialog extends HTMLElement {
     this.innerHTML = `
       <dialog class="projects-dialog" aria-labelledby="projects-heading">
         <div class="projects-dialog__content">
-          <div class="projects-dialog__header">
-            <h2 class="dp-heading dp-heading--brand" id="projects-heading" data-i18n="projects_title">Choreographies</h2>
-            <button type="button" class="dp-btn dp-btn--secondary projects-dialog__close" aria-label="Close" data-i18n-attr="aria-label:projects_close" autofocus>
-              <span aria-hidden="true">×</span>
-            </button>
-          </div>
+          <header class="brand">
+            <div class="brand-top">
+              <div class="brand-copy">
+                <h2 class="dp-heading dp-heading--brand" id="projects-heading" data-i18n="projects_title">Choreographies</h2>
+              </div>
+              <div class="lang-wrap">
+                <button type="button" class="dp-btn dp-btn--secondary projects-dialog__close" aria-label="Close" data-i18n-attr="aria-label:projects_close" autofocus>
+                  <span aria-hidden="true">×</span>
+                </button>
+              </div>
+            </div>
+          </header>
           <p data-i18n="projects_empty" data-role="empty">No projects yet</p>
           <div class="projects-dialog__grid" data-role="tiles" hidden></div>
         </div>

@@ -10,6 +10,14 @@
   padding: 0;
 }
 
+/* Page padding lives in variables so the projects dialog lines up with the main screen exactly. */
+:root {
+  --page-pt: calc(1.15rem + env(safe-area-inset-top, 0px));
+  --page-pr: max(1.25rem, var(--safe-right));
+  --page-pb: calc(1rem + env(safe-area-inset-bottom, 0px));
+  --page-pl: max(1.25rem, var(--safe-left));
+}
+
 html {
   --stage-background:
     radial-gradient(ellipse 85% 70% at 0% 0%, color-mix(in srgb, var(--mesh-blue) 42%, transparent), transparent 55%),
@@ -49,33 +57,11 @@ body {
   letter-spacing: -0.02em;
   color: var(--ink);
   /* Запас под статус-бар / Dynamic Island + safe-area (PWA, viewport-fit=cover) */
-  padding-top: calc(1.15rem + constant(safe-area-inset-top));
-  padding-top: calc(1.15rem + env(safe-area-inset-top, 0px));
-  padding-right: max(1.25rem, var(--safe-right));
-  padding-bottom: calc(1rem + constant(safe-area-inset-bottom));
-  padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
-  padding-left: max(1.25rem, var(--safe-left));
+  padding: var(--page-pt) var(--page-pr) var(--page-pb) var(--page-pl);
   position: relative;
   overflow-x: hidden;
   overflow-y: auto;
   isolation: isolate;
-}
-
-/* Base gradient + extra bloom at blue (TL) and orange (BR) */
-.projects-dialog::before {
-  content: '';
-  position: fixed;
-  top: -20vh;
-  right: -15vw;
-  bottom: -20vh;
-  left: -15vw;
-  width: auto;
-  height: auto;
-  min-width: 100vw;
-  min-height: 120vh;
-  z-index: -2;
-  background: var(--stage-background);
-  pointer-events: none;
 }
 
 /* Layered film grain (coarse + fine): depth without heavy banding */
@@ -105,26 +91,16 @@ body::after,
   }
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .projects-dialog::before {
-    animation: stage-breathe 22s ease-in-out infinite alternate;
-  }
+/* <body> has no background of its own (it lives on <html>), so its grain blends with nothing and
+   shows up as a plain veil. The dialog paints its background itself, so blend normally to match. */
+.projects-dialog::after {
+  mix-blend-mode: normal;
 }
 
 @media (prefers-reduced-motion: reduce) {
   body::after,
   .projects-dialog::after {
     opacity: calc(var(--noise-opacity) * 0.52);
-  }
-}
-
-@keyframes stage-breathe {
-  0%,
-  100% {
-    filter: saturate(1);
-  }
-  50% {
-    filter: saturate(1.08);
   }
 }
 
@@ -1735,8 +1711,8 @@ input[type='range']::-moz-range-thumb {
 }
 
 .countdown__toggle:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: -5px;
+  /* The button is the whole screen: a focus ring would be a frame around it. Esc still cancels. */
+  outline: none;
 }
 
 /* Soft spotlight + mist — no raster texture */
@@ -1760,11 +1736,11 @@ input[type='range']::-moz-range-thumb {
 }
 
 @media (max-width: 40rem) {
-  body {
-    padding-top: calc(1.08rem + env(safe-area-inset-top, 0px));
-    padding-bottom: calc(0.98rem + env(safe-area-inset-bottom, 0px));
-    padding-left: max(1.1rem, var(--safe-left));
-    padding-right: max(1.1rem, var(--safe-right));
+  :root {
+    --page-pt: calc(1.08rem + env(safe-area-inset-top, 0px));
+    --page-pb: calc(0.98rem + env(safe-area-inset-bottom, 0px));
+    --page-pl: max(1.1rem, var(--safe-left));
+    --page-pr: max(1.1rem, var(--safe-right));
   }
 
   .card {
@@ -2622,24 +2598,31 @@ audio {
   overscroll-behavior: contain;
   isolation: isolate;
   border: 0;
-  background: var(--bg);
+  /* Same stack as <html>, so both screens look identical. */
   background-color: var(--canvas-fill);
+  background-image: var(--stage-background);
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: 130% 140%;
   color: var(--ink);
+}
+
+@media (prefers-color-scheme: light) and (max-width: 40rem) {
+  .projects-dialog {
+    --status-bar-bg: #a9c5eb;
+    background-color: var(--status-bar-bg);
+    background-image:
+      linear-gradient(to bottom, var(--status-bar-bg) env(safe-area-inset-top, 0px), transparent calc(env(safe-area-inset-top, 0px) + 4rem)),
+      var(--stage-background);
+    background-size: 100% 100%, 130% 140%;
+  }
 }
 
 .projects-dialog__content {
   max-width: 46rem;
   margin-inline: auto;
-  padding: max(1.25rem, env(safe-area-inset-top)) max(1.25rem, var(--safe-right))
-    max(1.25rem, env(safe-area-inset-bottom)) max(1.25rem, var(--safe-left));
-}
-
-.projects-dialog__header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  margin-bottom: 1rem;
+  /* Exactly the padding of the main screen, so the title and buttons sit in the same place. */
+  padding: var(--page-pt) var(--page-pr) var(--page-pb) var(--page-pl);
 }
 
 .projects-dialog__close {
@@ -2898,11 +2881,15 @@ audio {
 }
 
 @media (max-width: 40rem) and (max-height: 47rem) {
+  :root {
+    --page-pt: max(0.5rem, env(safe-area-inset-top, 0px));
+    --page-pb: max(0.5rem, env(safe-area-inset-bottom, 0px));
+    --page-pl: max(0.65rem, var(--safe-left));
+    --page-pr: max(0.65rem, var(--safe-right));
+  }
+
   body {
     min-height: 100dvh;
-    padding-top: max(0.5rem, env(safe-area-inset-top, 0px));
-    padding-bottom: max(0.5rem, env(safe-area-inset-bottom, 0px));
-    padding-inline: max(0.65rem, var(--safe-left)) max(0.65rem, var(--safe-right));
   }
 
   .brand {
@@ -2973,7 +2960,7 @@ audio {
     overscroll-behavior-y: none;
   }
 
-  .brand .dp-heading--brand {
+  .dp-heading--brand {
     filter: none;
   }
 
@@ -3006,15 +2993,24 @@ audio {
 }
 
 @media (display-mode: standalone) and (max-width: 40rem) {
+  /* Pin the page to the screen instead of trusting 100dvh, which jumps while the app launches. */
   body {
-    height: 100dvh;
+    position: fixed;
+    inset: 0;
+    height: auto;
+    min-height: 0;
     overflow: hidden;
+    padding-inline: 0;
+    padding-bottom: 0;
   }
 
+  /* The scroller spans the whole width and the bottom safe area, and carries the page padding itself.
+     Otherwise it clips the card's shadow along a hard rectangle. */
   .shell {
     flex-basis: 0;
     overflow-y: auto;
     overscroll-behavior-y: none;
+    padding: 0 var(--page-pr) var(--page-pb) var(--page-pl);
   }
 }
 

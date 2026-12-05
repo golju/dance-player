@@ -47,7 +47,7 @@
     animation-delay: calc(70ms + var(--i, 0) * 55ms);
   }
 
-  .projects-dialog[open] .projects-dialog__header {
+  .projects-dialog[open] .brand {
     animation: rise-in var(--dur-base) var(--ease-out) backwards;
   }
 
