@@ -104,13 +104,14 @@ export function bindLyrics(audio, audioFile, strings, seek) {
   const panel = document.getElementById('lyrics-panel');
   const input = document.getElementById('lyrics-file');
   const pick = document.getElementById('lyrics-pick');
+  const pickLabel = document.getElementById('lyrics-pick-label');
   const remove = document.getElementById('lyrics-remove');
   const status = document.getElementById('lyrics-status');
   const browser = document.getElementById('lyrics-browser');
   const scroll = document.getElementById('lyrics-scroll');
   const follow = document.getElementById('lyrics-follow');
   const fileMenu = document.getElementById('lyrics-file-menu');
-  const replace = document.getElementById('lyrics-replace');
+  const replacementInput = document.getElementById('lyrics-replace-file');
   let key = '';
   let cues = [];
   let error = '';
@@ -289,7 +290,7 @@ export function bindLyrics(audio, audioFile, strings, seek) {
     updateAnimation();
     fileMenu.hidden = !cues.length;
     pick.hidden = Boolean(cues.length);
-    setText(pick, s.lyrics_add);
+    setText(pickLabel, s.lyrics_add);
     setText(status, error ? s[error] : '');
     status.hidden = !error;
     status.classList.toggle('lyrics-panel__status--error', Boolean(error));
@@ -335,12 +336,6 @@ export function bindLyrics(audio, audioFile, strings, seek) {
     if (fileMenu.open && !event.composedPath().includes(fileMenu)) fileMenu.open = false;
   }, { capture: true });
 
-  function chooseLyrics() {
-    input.value = '';
-    input.click();
-  }
-  pick.addEventListener('click', chooseLyrics);
-  replace.addEventListener('click', chooseLyrics);
   async function importLyrics(getFile, remember) {
     const pending = ++request;
     error = '';
@@ -362,17 +357,21 @@ export function bindLyrics(audio, audioFile, strings, seek) {
     render();
     if (remember && !error) scroll.focus({ preventScroll: true });
   }
-  input.addEventListener('change', () => {
-    const file = input.files?.[0];
-    if (file && key) void importLyrics(() => file, true);
-  });
+  for (const picker of [input, replacementInput]) {
+    picker.addEventListener('change', () => {
+      const file = picker.files?.[0];
+      if (file && key) void importLyrics(() => file, true).finally(() => {
+        if (picker.files?.[0] === file) picker.value = '';
+      });
+    });
+  }
   remove.addEventListener('click', () => {
     request++;
     persist(key, key.startsWith('project:') ? { name: '', source: '' } : undefined);
     cues = [];
     error = '';
     render();
-    pick.focus();
+    input.focus();
   });
   audioFile.addEventListener('change', changeTrack);
   for (const event of ['timeupdate', 'seeking', 'seeked', 'loadedmetadata', 'play', 'pause', 'ended']) {

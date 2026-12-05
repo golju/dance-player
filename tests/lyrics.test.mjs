@@ -54,7 +54,7 @@ test('player binds imports, media events, errors, persistence and track changes'
     focus() { this.focused = true; }
     click() { this.dispatchEvent(new Event('click')); }
   }
-  const ids = ['lyrics-panel','lyrics-file','lyrics-pick','lyrics-remove','lyrics-status','lyrics-browser','lyrics-scroll','lyrics-follow','lyrics-file-menu','lyrics-replace'];
+  const ids = ['lyrics-panel','lyrics-file','lyrics-pick','lyrics-pick-label','lyrics-remove','lyrics-status','lyrics-browser','lyrics-scroll','lyrics-follow','lyrics-file-menu','lyrics-replace-file'];
   const elements = Object.fromEntries(ids.map((id) => [id, new FakeElement()]));
   const doc = new FakeElement();
   doc.getElementById = (id) => elements[id];

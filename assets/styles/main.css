@@ -413,7 +413,7 @@ body::after,
   line-height: 1.22;
 }
 
-input[type='file'] {
+#audio-file {
   position: absolute;
   opacity: 0;
   width: 0;
@@ -2532,6 +2532,26 @@ audio {
   min-height: 2rem;
   padding: 0.35rem 0.5rem;
   font-size: 0.8rem;
+}
+
+.lyrics-panel__picker {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.lyrics-panel__file-input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.lyrics-panel__picker:has(:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .lyrics-panel__controls > .lyrics-panel__button {

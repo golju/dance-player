@@ -21,7 +21,7 @@
     <meta name="apple-mobile-web-app-title" content="Dance Player" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <link rel="stylesheet" href="assets/styles/components.css?v=ui-8" />
-    <link rel="stylesheet" href="assets/styles/main.css?v=ui-8" />
+    <link rel="stylesheet" href="assets/styles/main.css?v=native-lyrics-picker" />
     <link rel="stylesheet" href="assets/styles/motion.css?v=ui-8" />
   </head>
   <body>
@@ -200,8 +200,10 @@
             <div class="lyrics-panel__scroll" id="lyrics-scroll" role="region" aria-labelledby="lyrics-label" tabindex="0"></div>
           </div>
           <div class="lyrics-panel__controls">
-            <input id="lyrics-file" type="file" hidden />
-            <button class="dp-btn dp-btn--secondary lyrics-panel__button" type="button" id="lyrics-pick">Add lyrics (.lrc)</button>
+            <label class="dp-btn dp-btn--secondary lyrics-panel__button lyrics-panel__picker" id="lyrics-pick">
+              <span id="lyrics-pick-label">Add lyrics (.lrc)</span>
+              <input id="lyrics-file" type="file" class="lyrics-panel__file-input" aria-labelledby="lyrics-pick-label" />
+            </label>
             <button
               class="dp-btn dp-btn--secondary lyrics-panel__button lyrics-panel__follow"
               type="button"
@@ -214,7 +216,10 @@
             <details class="lyrics-panel__file-menu" id="lyrics-file-menu" hidden>
               <summary aria-label="Lyrics file" data-i18n-attr="aria-label:lyrics_file_menu"><span aria-hidden="true">⋯</span></summary>
               <div class="lyrics-panel__actions">
-                <button class="dp-btn dp-btn--secondary lyrics-panel__button" type="button" id="lyrics-replace" data-i18n="lyrics_change">Change lyrics</button>
+                <label class="dp-btn dp-btn--secondary lyrics-panel__button lyrics-panel__picker">
+                  <span id="lyrics-replace-label" data-i18n="lyrics_change">Change lyrics</span>
+                  <input id="lyrics-replace-file" type="file" class="lyrics-panel__file-input" aria-labelledby="lyrics-replace-label" />
+                </label>
                 <button class="dp-btn dp-btn--secondary lyrics-panel__button" type="button" id="lyrics-remove" data-i18n="lyrics_remove">Remove</button>
               </div>
             </details>
@@ -341,6 +346,6 @@
     </div>
 
     <audio id="player" preload="none" playsinline></audio>
-    <script type="module" src="assets/js/app.js?v=ios-lyrics-import"></script>
+    <script type="module" src="assets/js/app.js?v=native-lyrics-picker"></script>
   </body>
 </html>
