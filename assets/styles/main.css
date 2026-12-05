@@ -3164,3 +3164,16 @@ audio {
     font-size: clamp(1.45rem, 6vw, 1.8rem);
   }
 }
+
+@media (display-mode: standalone) and (max-width: 40rem) {
+  body {
+    height: 100dvh;
+    overflow: hidden;
+  }
+
+  .shell {
+    flex-basis: 0;
+    overflow-y: auto;
+    overscroll-behavior-y: none;
+  }
+}
