@@ -14,7 +14,7 @@ export const projects = [
     title: 'Seal – Kiss from a Rose (short)',
     audio: './projects/kiss-from-a-rose/track.mp3?v=64s',
     waveform: './projects/kiss-from-a-rose/waveform.json?v=64s',
-    lyrics: './projects/kiss-from-a-rose/lyrics.lrc?v=64s',
+    lyrics: './projects/kiss-from-a-rose/lyrics.lrc?v=seal-vocal-sync',
     cover: './projects/kiss-from-a-rose/cover.png',
   },
   {
