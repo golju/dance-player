@@ -27,6 +27,17 @@ html {
   background-size: 130% 140%;
 }
 
+@media (prefers-color-scheme: light) and (max-width: 40rem) {
+  html {
+    --status-bar-bg: #88addd;
+    background-color: var(--status-bar-bg);
+    background-image:
+      linear-gradient(to bottom, var(--status-bar-bg) env(safe-area-inset-top, 0px), transparent calc(env(safe-area-inset-top, 0px) + 2.5rem)),
+      var(--stage-background);
+    background-size: 100% 100%, 130% 140%;
+  }
+}
+
 body {
   min-height: 100vh;
   min-height: 100svh;
@@ -3118,29 +3129,18 @@ audio {
 }
 
 @media (max-width: 40rem) {
+  html {
+    overscroll-behavior-y: none;
+  }
+
   body {
-    padding-bottom: 0;
     overflow-x: clip;
     overflow-y: visible;
   }
 
   .card {
-    flex: 1 0 auto;
+    flex: 0 0 auto;
     overflow: visible;
-    padding-bottom: max(0.65rem, calc(env(safe-area-inset-bottom, 0px) + 0.35rem));
-    border-end-start-radius: 0;
-    border-end-end-radius: 0;
-  }
-
-  .track-wave:not([hidden]) {
-    display: grid;
-    grid-template-rows: 1fr auto;
-    flex: 1 0 auto;
-  }
-
-  .track-wave__plot {
-    height: 100%;
-    min-height: clamp(15rem, 68vw, 18rem);
   }
 }
 
