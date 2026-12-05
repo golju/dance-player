@@ -3133,6 +3133,10 @@ audio {
     overscroll-behavior-y: none;
   }
 
+  .brand .brand-name {
+    filter: none;
+  }
+
   body {
     overflow-x: clip;
     overflow-y: visible;
