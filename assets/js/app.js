@@ -1,6 +1,6 @@
 import { bindWaveform } from './waveform.mjs?v=prepared-waveforms';
 import { bindLyrics } from './lyrics.mjs?v=native-lyrics-picker';
-import { projects } from './projects.js?v=fitzpleasure';
+import { projects } from './projects.js?v=devil-eyes';
 import './components/dp-projects-dialog.js?v=ui-8';
 import './components/dp-countdown.js?v=ui-8';
 import { bindButtonHaptics } from './core/haptics.js?v=ui-8';

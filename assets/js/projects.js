@@ -25,4 +25,12 @@ export const projects = [
     lyrics: './projects/fitzpleasure/lyrics.lrc',
     cover: './projects/fitzpleasure/cover.jpg',
   },
+  {
+    id: 'devil-eyes',
+    title: 'Hippie Sabotage – Devil Eyes',
+    audio: './projects/devil-eyes/track.mp3',
+    waveform: './projects/devil-eyes/waveform.json',
+    lyrics: './projects/devil-eyes/lyrics.lrc',
+    cover: './projects/devil-eyes/cover.png',
+  },
 ];
