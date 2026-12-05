@@ -106,6 +106,10 @@ test('player binds imports, media events, errors, persistence and track changes'
     assert.equal(current(), 'Вторая строка');
     await selectLyrics(Buffer.from(utf16le).swap16());
     assert.equal(current(), 'Вторая строка');
+    await selectLyrics(Buffer.from('[00:02.00]Без метки', 'utf16le'));
+    assert.equal(current(), 'Без метки');
+    await selectLyrics(Buffer.from('[00:02.00]Другая кодировка', 'utf16le').swap16());
+    assert.equal(current(), 'Другая кодировка');
     await selectLyrics('[00:02.00]Second');
     await selectLyrics('invalid');
     assert.equal(elements['lyrics-status'].textContent, 'Invalid');

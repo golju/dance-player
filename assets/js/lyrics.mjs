@@ -5,6 +5,22 @@ const TIMESTAMP = '(\\d{1,4}):([0-5]?\\d)(?:[.:](\\d{1,3}))?';
 const LINE_STAMP = new RegExp(`^\\[${TIMESTAMP}\\]\\s*`);
 const WORD_STAMP = new RegExp(`<${TIMESTAMP}>`, 'g');
 
+function lyricsEncodings(bytes) {
+  if (bytes[0] === 0xff && bytes[1] === 0xfe) return ['utf-16le'];
+  if (bytes[0] === 0xfe && bytes[1] === 0xff) return ['utf-16be'];
+  return bytes.includes(0) ? ['utf-8', 'utf-16le', 'utf-16be'] : ['utf-8'];
+}
+
+function decodeLyrics(bytes) {
+  for (const encoding of lyricsEncodings(bytes)) {
+    const source = new TextDecoder(encoding).decode(bytes);
+    if (source.includes('\0')) continue;
+    const cues = parseLrc(source);
+    if (cues.some((cue) => cue.text)) return { source, cues };
+  }
+  throw new Error('no lyrics');
+}
+
 function milliseconds(match) {
   return (Number(match[1]) * 60 + Number(match[2])) * 1000
     + Number((match[3] ?? '').padEnd(3, '0'));
@@ -319,8 +335,12 @@ export function bindLyrics(audio, audioFile, strings, seek) {
     if (fileMenu.open && !event.composedPath().includes(fileMenu)) fileMenu.open = false;
   }, { capture: true });
 
-  pick.addEventListener('click', () => input.click());
-  replace.addEventListener('click', () => input.click());
+  function chooseLyrics() {
+    input.value = '';
+    input.click();
+  }
+  pick.addEventListener('click', chooseLyrics);
+  replace.addEventListener('click', chooseLyrics);
   async function importLyrics(getFile, remember) {
     const pending = ++request;
     error = '';
@@ -330,12 +350,7 @@ export function bindLyrics(audio, audioFile, strings, seek) {
       if (file.size > MAX_BYTES) throw new Error('size');
       const bytes = new Uint8Array(await file.arrayBuffer());
       if (pending !== request) return;
-      let encoding = 'utf-8';
-      if (bytes[0] === 0xff && bytes[1] === 0xfe) encoding = 'utf-16le';
-      if (bytes[0] === 0xfe && bytes[1] === 0xff) encoding = 'utf-16be';
-      const source = new TextDecoder(encoding).decode(bytes);
-      const parsed = parseLrc(source);
-      if (!parsed.some((cue) => cue.text)) throw new Error('no lyrics');
+      const { source, cues: parsed } = decodeLyrics(bytes);
       cues = parsed;
       fileMenu.open = false;
       setFollowing(true);
@@ -349,7 +364,6 @@ export function bindLyrics(audio, audioFile, strings, seek) {
   }
   input.addEventListener('change', () => {
     const file = input.files?.[0];
-    input.value = '';
     if (file && key) void importLyrics(() => file, true);
   });
   remove.addEventListener('click', () => {
