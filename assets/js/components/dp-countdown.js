@@ -11,6 +11,8 @@
  *   event "countdown-end"    — the time ran out
  *   event "countdown-cancel" — the user cancelled (button or Esc)
  */
+import { haptic } from '../core/haptics.js?v=ui-4';
+
 export class DpCountdown extends HTMLElement {
   #dialog = null;
   #num = null;
@@ -20,6 +22,7 @@ export class DpCountdown extends HTMLElement {
   #totalSec = 0;
   #lastSec = null;
   #sound = false;
+  #idleTimer = 0;
   /** @type {AudioContext | null} */
   #audioCtx = null;
   #onVisible = () => {
@@ -92,6 +95,7 @@ export class DpCountdown extends HTMLElement {
   /** @param {{ seconds: number, resumeLabel: string, sound?: boolean }} options */
   start({ seconds, resumeLabel, sound = false }) {
     this.#sound = sound;
+    clearTimeout(this.#idleTimer);
     const soundReady = this.unlock();
     this.#cancelFrame();
     this.#totalSec = seconds;
@@ -119,10 +123,17 @@ export class DpCountdown extends HTMLElement {
     this.#totalSec = 0;
     this.#lastSec = null;
     if (!this.#dialog) return;
+    if (this.#dialog.open) this.#dialog.close();
+    // Keep the "ticking" look until the fade-out is over, or the layout jumps mid-fade.
+    clearTimeout(this.#idleTimer);
+    this.#idleTimer = setTimeout(() => this.#resetLook(), 320);
+  }
+
+  #resetLook() {
+    if (this.#dialog.open) return;
     this.#dialog.style.removeProperty('--countdown-pct');
     this.#dialog.classList.remove('countdown--ticking');
-    this.#num.classList.remove('is-ticking', 'countdown-num--double');
-    if (this.#dialog.open) this.#dialog.close();
+    this.#num.classList.remove('is-ticking', 'countdown-num--double', 'is-pulse');
   }
 
   /** Call from a user gesture so the browser lets the beeps play. */
@@ -161,6 +172,10 @@ export class DpCountdown extends HTMLElement {
     const s = String(n);
     this.#num.textContent = s;
     this.#num.classList.toggle('countdown-num--double', s.length >= 2);
+    // Restart the little "thump" animation on every new digit.
+    this.#num.classList.remove('is-pulse');
+    void this.#num.offsetWidth;
+    this.#num.classList.add('is-pulse');
   }
 
   #loop = () => {
@@ -172,6 +187,7 @@ export class DpCountdown extends HTMLElement {
       this.#lastSec = left;
       this.#showSeconds(left);
       this.#beep(left === 1);
+      haptic(left === 1 ? 40 : 12);
     }
 
     if (Date.now() >= this.#endMs) {

@@ -1,0 +1,233 @@
+/*
+ * Motion layer: how things appear, press and settle.
+ *
+ * Loaded AFTER main.css so it can refine transitions without touching colours or layout.
+ * Everything that moves lives inside prefers-reduced-motion: no-preference.
+ */
+
+:root {
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1); /* soft landing */
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1); /* small overshoot */
+  --dur-fast: 140ms;
+  --dur-base: 260ms;
+  --dur-slow: 420ms;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* ---------- Windows (dialogs) ---------- */
+  /* Entry uses @starting-style, exit uses allow-discrete so the dialog can fade out
+     before it is hidden. Browsers without support simply skip the animation. */
+
+  /* Choreographies: a full-screen sheet that rises in and sinks back. */
+  .projects-dialog {
+    opacity: 0;
+    transform: translateY(22px) scale(0.985);
+    transition:
+      opacity var(--dur-base) var(--ease-out),
+      transform var(--dur-slow) var(--ease-out),
+      overlay var(--dur-base) allow-discrete,
+      display var(--dur-base) allow-discrete;
+  }
+
+  .projects-dialog[open] {
+    opacity: 1;
+    transform: none;
+  }
+
+  @starting-style {
+    .projects-dialog[open] {
+      opacity: 0;
+      transform: translateY(22px) scale(0.985);
+    }
+  }
+
+  /* Tiles arrive one after another; --i is set by <dp-projects-dialog>. */
+  .projects-dialog[open] .projects-dialog__tile {
+    animation: rise-in var(--dur-slow) var(--ease-out) backwards;
+    animation-delay: calc(70ms + var(--i, 0) * 55ms);
+  }
+
+  .projects-dialog[open] .projects-dialog__header {
+    animation: rise-in var(--dur-base) var(--ease-out) backwards;
+  }
+
+  /* Countdown: the dim backdrop and the stage fade, the ring pops. */
+  .countdown.countdown--stage {
+    opacity: 0;
+    transition:
+      opacity var(--dur-base) ease,
+      overlay var(--dur-base) allow-discrete,
+      display var(--dur-base) allow-discrete;
+  }
+
+  .countdown.countdown--stage[open] {
+    opacity: 1;
+  }
+
+  .countdown.countdown--stage::backdrop {
+    opacity: 0;
+    transition:
+      opacity var(--dur-base) ease,
+      overlay var(--dur-base) allow-discrete,
+      display var(--dur-base) allow-discrete;
+  }
+
+  .countdown.countdown--stage[open]::backdrop {
+    opacity: 1;
+  }
+
+  @starting-style {
+    .countdown.countdown--stage[open],
+    .countdown.countdown--stage[open]::backdrop {
+      opacity: 0;
+    }
+  }
+
+  .countdown.countdown--stage[open] .countdown__ring-shell {
+    animation: ring-pop 560ms var(--ease-spring) 60ms backwards;
+  }
+
+  .countdown.countdown--stage[open] .countdown__header {
+    animation: rise-in var(--dur-slow) var(--ease-out) 120ms backwards;
+  }
+
+  .countdown.countdown--stage[open] .countdown__pill {
+    animation: rise-in var(--dur-slow) var(--ease-out) 220ms backwards;
+  }
+
+  /* Each second the digit lands with a small thump (class set by <dp-countdown>). */
+  .countdown-num.is-pulse {
+    animation: num-pulse 460ms var(--ease-out);
+  }
+
+  /* ---------- Content that appears after a track loads ---------- */
+  .lyrics-panel:not([hidden]),
+  .track-wave:not([hidden]) {
+    animation: rise-in var(--dur-slow) var(--ease-out) backwards;
+  }
+
+  .track-panel__cover:not([hidden]) {
+    animation: cover-in var(--dur-slow) var(--ease-out) backwards;
+  }
+
+  .lyrics-panel__file-menu[open] .lyrics-panel__actions {
+    transform-origin: top right;
+    animation: menu-pop var(--dur-base) var(--ease-spring) backwards;
+  }
+
+  .lyrics-panel__row {
+    transition: color var(--dur-base) ease;
+  }
+
+  /* ---------- Buttons: a press you can feel ---------- */
+  /* One transition for every .dp-btn: colours ease, movement springs back. */
+  .dp-btn {
+    transition:
+      background var(--dur-base) ease,
+      border-color var(--dur-base) ease,
+      color var(--dur-base) ease,
+      box-shadow var(--dur-base) ease,
+      opacity var(--dur-fast) ease,
+      filter var(--dur-base) ease,
+      transform 380ms var(--ease-spring);
+  }
+
+  .dp-btn:active:not(:disabled) {
+    transform: scale(0.955);
+    transition-duration: 70ms;
+  }
+
+  @media (hover: hover) {
+    .dp-btn--secondary:hover:not(:disabled),
+    .dp-btn--pill:hover:not(:disabled),
+    .dp-btn--chip:hover:not(:disabled) {
+      transform: translateY(-1px);
+    }
+
+    .projects-dialog__tile:hover:not(:disabled) {
+      transform: translateY(-3px);
+    }
+
+    .projects-dialog__tile:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+  }
+
+  /* A chip pops when it becomes the selected one. */
+  .dp-btn--selected {
+    animation: chip-pop 400ms var(--ease-spring);
+  }
+
+  /* Play and pause icons swap with a quick turn instead of blinking. */
+  .btn-play-pause[data-mode='pause'] .btn-play-pause__face--pause,
+  .btn-play-pause[data-mode='play'] .btn-play-pause__face--play {
+    animation: icon-in 300ms var(--ease-spring);
+  }
+
+  /* The seek thumb grows under the finger. */
+  .transport-thumb {
+    transition:
+      left 0.12s linear,
+      scale var(--dur-base) var(--ease-spring),
+      box-shadow var(--dur-base) ease;
+  }
+
+  .transport-track:active .transport-thumb,
+  .transport-track:focus-visible .transport-thumb {
+    scale: 1.3;
+  }
+}
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+@keyframes cover-in {
+  from {
+    opacity: 0;
+    scale: 0.88;
+  }
+}
+
+@keyframes ring-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.82);
+  }
+}
+
+@keyframes num-pulse {
+  from {
+    scale: 1.22;
+    opacity: 0.55;
+  }
+}
+
+@keyframes chip-pop {
+  0% {
+    transform: scale(0.9);
+  }
+  60% {
+    transform: scale(1.07);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes icon-in {
+  from {
+    opacity: 0;
+    transform: scale(0.6) rotate(-35deg);
+  }
+}
+
+@keyframes menu-pop {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.92);
+  }
+}

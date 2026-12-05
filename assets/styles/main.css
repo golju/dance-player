@@ -1709,26 +1709,18 @@ input[type='range']::-moz-range-thumb {
   backdrop-filter: none;
 }
 
+.countdown.countdown--stage {
+  /* Not only on [open]: the dialog stays on screen while it fades out. */
+  place-items: center;
+}
+
 .countdown.countdown--stage[open] {
   display: grid;
-  place-items: center;
 }
 
 .countdown.countdown--stage::backdrop {
   background: rgba(12, 21, 43, 0.72);
   backdrop-filter: blur(5px);
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .countdown.countdown--stage[open],
-  .countdown.countdown--stage[open]::backdrop {
-    animation: countdown-fade-in 220ms ease-out both;
-  }
-}
-
-@keyframes countdown-fade-in {
-  from { opacity: 0; }
-  to { opacity: 1; }
 }
 
 .countdown.countdown--stage > .countdown__toggle {

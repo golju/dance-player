@@ -58,11 +58,12 @@ export class DpProjectsDialog extends HTMLElement {
     const has = this.#projects.length > 0;
     this.#empty.hidden = has;
     this.#tiles.hidden = !has;
-    this.#tiles.replaceChildren(...this.#projects.map((project) => this.#tile(project)));
+    this.#tiles.replaceChildren(...this.#projects.map((project, i) => this.#tile(project, i)));
   }
 
-  #tile(project) {
+  #tile(project, index) {
     const tile = document.createElement('button');
+    tile.style.setProperty('--i', String(index));
     tile.type = 'button';
     tile.className = 'dp-btn dp-btn--secondary projects-dialog__tile';
     if (project.cover) {
