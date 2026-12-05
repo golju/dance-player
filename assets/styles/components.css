@@ -1,0 +1,76 @@
+/*
+ * Shared UI primitives: headings, field labels and buttons.
+ *
+ * Loaded BEFORE main.css, so a variant defined there can still override
+ * anything here. Markup uses a base class plus a variant, for example:
+ *   <h2 class="dp-heading dp-heading--brand">
+ *   <button class="dp-btn dp-btn--secondary">
+ */
+
+/* ---------- Headings ---------- */
+/* Variants live next to the code they style:
+   --brand (app and dialog titles), --eyebrow (countdown), --sr (screen readers only). */
+.dp-heading {
+  margin: 0;
+}
+
+/* Inline field label, e.g. "Start:" and "Timer:" */
+.dp-label {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  align-self: center;
+  margin: 0;
+  padding: 0;
+  font-size: 0.875rem;
+  font-weight: 800;
+  line-height: 1.22;
+  color: var(--palette-deep);
+  letter-spacing: -0.03em;
+}
+
+label.dp-label {
+  cursor: pointer;
+}
+
+/* ---------- Buttons ---------- */
+/* Base: reset + behaviour every button shares. Variants add the look. */
+.dp-btn {
+  appearance: none;
+  margin: 0;
+  font-family: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.dp-btn:disabled {
+  cursor: not-allowed;
+}
+
+.dp-btn:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--accent) 50%, transparent);
+  outline-offset: 2px;
+}
+
+.dp-btn:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+/* Small pill-shaped buttons: "Set" and the timer chips share one shape. */
+.dp-btn--pill,
+.dp-btn--chip {
+  padding: 0.425rem 0.78rem;
+  border-radius: var(--radius-pill);
+  font-weight: 600;
+  font-size: 0.875rem;
+  letter-spacing: -0.02em;
+  line-height: 1.22;
+  box-shadow: none;
+  transition:
+    background 0.16s ease,
+    border-color 0.16s ease,
+    color 0.16s ease,
+    box-shadow 0.16s ease,
+    transform 0.1s ease;
+}

@@ -1,6 +1,8 @@
 import { bindWaveform } from './waveform.mjs?v=prepared-waveforms';
 import { bindLyrics } from './lyrics.mjs';
 import { projects } from './projects.js?v=prepared-waveforms';
+import './components/dp-projects-dialog.js?v=ui-1';
+import './components/dp-countdown.js?v=ui-1';
 /** Dance Player — local file, countdown, fixed start offset. */
 
 import { applyLang, getCurrentLocale, getStrings, readStoredLang } from './i18n/apply.js';
@@ -30,11 +32,9 @@ const els = {
   goToStart: document.getElementById('btn-go-to-start'),
   playCountdown: document.getElementById('btn-play-countdown'),
   playCountdownLabel: document.getElementById('btn-play-countdown-label'),
-  countdownStage: /** @type {HTMLDialogElement} */ (document.getElementById('countdown-stage')),
-  countdownHeading: document.getElementById('countdown-heading'),
-  countdownToggle: document.getElementById('countdown-toggle'),
-  countdown: document.getElementById('countdown-num'),
-  countdownPillTime: document.getElementById('countdown-pill-time'),
+  countdown: /** @type {import('./components/dp-countdown.js').DpCountdown} */ (
+    document.getElementById('countdown')
+  ),
   audio: document.getElementById('player'),
   transport: document.getElementById('transport'),
   transportTrack: document.getElementById('transport-track'),
@@ -48,109 +48,11 @@ const els = {
 /** @type {string | null} */
 let objectUrl = null;
 
-/** @type {number | null} — requestAnimationFrame id while counting down */
-let tick = null;
-
-/** @type {number} */
-let countEndMs = 0;
-
-/** @type {number} */
-let countdownTotalSec = 0;
-
-/** @type {number} — позиция воспроизведения (сек) в момент запуска отсчёта таймера */
-let countdownResumeAtSec = 0;
-
-/** @type {number | null} */
-let lastDisplayedSec = null;
-
 /** @type {boolean} */
 let isScrubbing = false;
 
-/** @type {AudioContext | null} */
-let countdownAudioCtx = null;
-
 function isCountdownSoundEnabled() {
   return !!els.countdownSound?.checked;
-}
-
-async function unlockCountdownAudio() {
-  if (!isCountdownSoundEnabled()) return;
-  const Ctx = window.AudioContext || window.webkitAudioContext;
-  if (!Ctx) return;
-  try {
-    if (!countdownAudioCtx || countdownAudioCtx.state === 'closed') countdownAudioCtx = new Ctx();
-    if (countdownAudioCtx.state !== 'running') await countdownAudioCtx.resume();
-  } catch {
-    // The timer remains usable if the browser blocks audio.
-  }
-}
-
-function playCountdownBeep(isFinal = false) {
-  const ctx = countdownAudioCtx;
-  if (!isCountdownSoundEnabled() || ctx?.state !== 'running') return;
-  try {
-    const now = ctx.currentTime;
-    const duration = isFinal ? 0.34 : 0.17;
-    const pulseFreq = isFinal ? 104 : 87;
-    const shimmerFreq = isFinal ? 880 : 740;
-    const pulsePeak = isFinal ? 0.36 : 0.28;
-    const shimmerPeak = isFinal ? 0.095 : 0.072;
-    const master = ctx.createGain();
-    master.connect(ctx.destination);
-
-    const pulse = ctx.createOscillator();
-    const pulseFilter = ctx.createBiquadFilter();
-    const pulseGain = ctx.createGain();
-    pulse.type = 'sine';
-    pulse.frequency.setValueAtTime(pulseFreq * 1.12, now);
-    pulse.frequency.exponentialRampToValueAtTime(pulseFreq * 0.76, now + duration);
-    pulseFilter.type = 'lowpass';
-    pulseFilter.frequency.value = 240;
-    pulseFilter.Q.value = 0.75;
-    pulseGain.gain.setValueAtTime(0, now);
-    pulseGain.gain.linearRampToValueAtTime(pulsePeak, now + 0.009);
-    pulseGain.gain.exponentialRampToValueAtTime(0.0005, now + duration);
-    pulse.connect(pulseFilter);
-    pulseFilter.connect(pulseGain);
-    pulseGain.connect(master);
-
-    const mid = ctx.createOscillator();
-    const midGain = ctx.createGain();
-    mid.type = 'sine';
-    mid.frequency.setValueAtTime(pulseFreq * 3.4, now);
-    mid.frequency.exponentialRampToValueAtTime(pulseFreq * 2.35, now + duration * 0.72);
-    midGain.gain.setValueAtTime(0, now);
-    midGain.gain.linearRampToValueAtTime(pulsePeak * 0.24, now + 0.006);
-    midGain.gain.exponentialRampToValueAtTime(0.0005, now + duration * 0.68);
-    mid.connect(midGain);
-    midGain.connect(master);
-
-    const shimmer = ctx.createOscillator();
-    const shimmerFilter = ctx.createBiquadFilter();
-    const shimmerGain = ctx.createGain();
-    shimmer.type = 'sine';
-    shimmer.frequency.setValueAtTime(shimmerFreq * 1.01, now);
-    shimmer.frequency.exponentialRampToValueAtTime(shimmerFreq * 0.92, now + duration * 0.5);
-    shimmerFilter.type = 'lowpass';
-    shimmerFilter.frequency.setValueAtTime(isFinal ? 1450 : 1180, now);
-    shimmerFilter.frequency.exponentialRampToValueAtTime(520, now + duration * 0.58);
-    shimmerFilter.Q.value = 0.5;
-    shimmerGain.gain.setValueAtTime(0, now);
-    shimmerGain.gain.linearRampToValueAtTime(shimmerPeak, now + 0.014);
-    shimmerGain.gain.exponentialRampToValueAtTime(0.0004, now + duration * 0.62);
-    shimmer.connect(shimmerFilter);
-    shimmerFilter.connect(shimmerGain);
-    shimmerGain.connect(master);
-
-    pulse.start(now);
-    pulse.stop(now + duration + 0.05);
-    mid.start(now);
-    mid.stop(now + duration * 0.72 + 0.05);
-    shimmer.start(now);
-    shimmer.stop(now + duration * 0.62 + 0.05);
-  } catch {
-    /* Web Audio may be unavailable */
-  }
 }
 
 function playCountdownAriaLabel(seconds) {
@@ -161,7 +63,7 @@ function playCountdownAriaLabel(seconds) {
 
 function syncActionButtons() {
   const hasSrc = !!els.audio.src;
-  const counting = tick !== null;
+  const counting = els.countdown.active;
   const playing = !els.audio.paused;
   els.playPause.disabled = !hasSrc;
   if (els.goToStart) els.goToStart.disabled = !hasSrc || getDuration() <= 0;
@@ -442,7 +344,7 @@ function nearestDelayOption(sec) {
 
 function getDelaySec() {
   if (!els.delayChips) return 5;
-  const sel = els.delayChips.querySelector('.delay-chip--selected');
+  const sel = els.delayChips.querySelector('.dp-btn--selected');
   if (!sel) return 5;
   const v = parseInt(sel.getAttribute('data-delay'), 10);
   return DELAY_OPTIONS.includes(v) ? v : nearestDelayOption(v);
@@ -450,9 +352,9 @@ function getDelaySec() {
 
 function selectDelayChip(btn) {
   if (!els.delayChips || !btn) return;
-  els.delayChips.querySelectorAll('.delay-chip').forEach((b) => {
+  els.delayChips.querySelectorAll('.dp-btn--chip').forEach((b) => {
     const on = b === btn;
-    b.classList.toggle('delay-chip--selected', on);
+    b.classList.toggle('dp-btn--selected', on);
     b.setAttribute('aria-checked', on ? 'true' : 'false');
     b.tabIndex = on ? 0 : -1;
   });
@@ -464,49 +366,6 @@ function persist() {
   if (els.countdownSound) {
     localStorage.setItem(STORAGE.COUNTDOWN_SOUND, els.countdownSound.checked ? '1' : '0');
   }
-}
-
-function clearTick() {
-  if (tick !== null) {
-    cancelAnimationFrame(tick);
-    tick = null;
-  }
-}
-
-function updateCountdownRing(leftMs) {
-  if (!els.countdownStage) return;
-  const pct =
-    countdownTotalSec > 0 ? clamp(1 - leftMs / (countdownTotalSec * 1000), 0, 1) : 0;
-  els.countdownStage.style.setProperty('--countdown-pct', String(pct));
-}
-
-/** Two-digit values (e.g. 10s) need a smaller headline or they clip inside the ring. */
-function setCountdownDisplayedSeconds(n) {
-  if (!els.countdown) return;
-  const s = String(n);
-  els.countdown.textContent = s;
-  els.countdown.classList.toggle('countdown-num--double', s.length >= 2);
-}
-
-function enterCountdownMode(totalSec) {
-  countdownTotalSec = totalSec;
-  syncCountdownCopy();
-  if (!els.countdownStage.open) els.countdownStage.showModal();
-  els.countdownStage.classList.add('countdown--ticking');
-  els.countdown.classList.add('is-ticking');
-  updateCountdownRing(countdownTotalSec * 1000);
-  setCountdownDisplayedSeconds(totalSec);
-  lastDisplayedSec = totalSec;
-  if (els.countdownPillTime) els.countdownPillTime.textContent = formatTime(countdownResumeAtSec);
-}
-
-function setCountdownIdle() {
-  countdownTotalSec = 0;
-  lastDisplayedSec = null;
-  els.countdownStage.style.removeProperty('--countdown-pct');
-  els.countdownStage.classList.remove('countdown--ticking');
-  els.countdown.classList.remove('is-ticking', 'countdown-num--double');
-  if (els.countdownStage.open) els.countdownStage.close();
 }
 
 function formatTime(seconds) {
@@ -631,8 +490,7 @@ function loadTrack(src, title, cover) {
   els.trackCover.hidden = !cover;
   if (cover) els.trackCover.src = cover;
   else els.trackCover.removeAttribute('src');
-  clearTick();
-  setCountdownIdle();
+  els.countdown.stop();
   if (src) {
     els.audio.src = src;
     els.trackName.textContent = title;
@@ -662,38 +520,19 @@ function bindFile(loadWaveform) {
 }
 
 function bindProjects(loadProjectLyrics, loadWaveform) {
-  const dialog = /** @type {HTMLDialogElement} */ (document.getElementById('projects-dialog'));
-  document.getElementById('open-projects').addEventListener('click', () => dialog.showModal());
-  document.getElementById('close-projects').addEventListener('click', () => dialog.close());
-
-  if (!projects.length) return;
-  const tiles = document.getElementById('project-tiles');
-  document.getElementById('project-picker-empty').hidden = true;
-  tiles.hidden = false;
-  for (const project of projects) {
-    const tile = document.createElement('button');
-    tile.type = 'button';
-    tile.className = 'btn-secondary projects-dialog__tile';
-    if (project.cover) {
-      const cover = document.createElement('img');
-      cover.className = 'projects-dialog__cover';
-      cover.src = project.cover;
-      cover.alt = '';
-      tile.append(cover);
-    }
-    const label = document.createElement('span');
-    label.textContent = project.title;
-    tile.append(label);
-    tile.addEventListener('click', () => {
-      dialog.close();
-      els.file.value = '';
-      revokeUrl();
-      loadTrack(project.audio, project.title, project.cover);
-      void loadWaveform(project.audio, project.waveform);
-      loadProjectLyrics(project.id, project.lyrics);
-    });
-    tiles.append(tile);
-  }
+  const dialog = /** @type {import('./components/dp-projects-dialog.js').DpProjectsDialog} */ (
+    document.getElementById('projects-dialog')
+  );
+  dialog.projects = projects;
+  document.getElementById('open-projects').addEventListener('click', () => dialog.open());
+  dialog.addEventListener('project-select', (e) => {
+    const project = /** @type {CustomEvent} */ (e).detail;
+    els.file.value = '';
+    revokeUrl();
+    loadTrack(project.audio, project.title, project.cover);
+    void loadWaveform(project.audio, project.waveform);
+    loadProjectLyrics(project.id, project.lyrics);
+  });
 }
 
 function startSecForPlayback() {
@@ -701,20 +540,7 @@ function startSecForPlayback() {
   return Math.round(clamp(parseStartSecFromField(), 0, max));
 }
 
-function syncCountdownCopy() {
-  const strings = getStrings(getCurrentLocale());
-  els.countdownHeading.textContent = strings.countdown_starting_in;
-  els.countdownToggle.setAttribute('aria-label', strings.countdown_cancel);
-}
-
-function cancelCountdown() {
-  clearTick();
-  setCountdownIdle();
-  syncActionButtons();
-}
-
 async function resumeAfterCountdown() {
-  setCountdownIdle();
   try {
     await els.audio.play();
   } catch {
@@ -724,38 +550,9 @@ async function resumeAfterCountdown() {
   syncActionButtons();
 }
 
-function countdownLoop() {
-  if (!els.countdown) {
-    tick = null;
-    return;
-  }
-  const leftMs = Math.max(0, countEndMs - Date.now());
-  const left = Math.ceil(leftMs / 1000);
-  updateCountdownRing(leftMs);
-
-  if (left > 0) {
-    if (left !== lastDisplayedSec) {
-      lastDisplayedSec = left;
-      setCountdownDisplayedSeconds(left);
-      playCountdownBeep(left === 1);
-      if (els.countdownPillTime) els.countdownPillTime.textContent = formatTime(countdownResumeAtSec);
-    }
-  }
-
-  if (Date.now() >= countEndMs) {
-    tick = null;
-    lastDisplayedSec = null;
-    void resumeAfterCountdown();
-    return;
-  }
-
-  tick = requestAnimationFrame(countdownLoop);
-}
-
 async function playNow() {
   if (!els.audio.src) return;
-  clearTick();
-  setCountdownIdle();
+  els.countdown.stop();
   try {
     await els.audio.play();
   } catch {
@@ -773,28 +570,22 @@ function playWithCountdown() {
   if (!DELAY_OPTIONS.includes(delaySec)) delaySec = nearestDelayOption(delaySec);
   delaySec = Math.max(3, delaySec);
 
-  countdownResumeAtSec = Math.round(clamp(els.audio.currentTime, 0, d));
-
-  const soundReady = unlockCountdownAudio();
+  const resumeAtSec = Math.round(clamp(els.audio.currentTime, 0, d));
   persist();
   els.audio.pause();
-  clearTick();
-  countEndMs = Date.now() + delaySec * 1000;
-  const deadline = countEndMs;
-  enterCountdownMode(delaySec);
-  tick = requestAnimationFrame(countdownLoop);
-  void soundReady.then(() => {
-    if (tick !== null && countEndMs === deadline && Date.now() < deadline - (delaySec - 1) * 1000) {
-      playCountdownBeep();
-    }
+  els.countdown.start({
+    seconds: delaySec,
+    resumeLabel: formatTime(resumeAtSec),
+    sound: isCountdownSoundEnabled(),
   });
   syncActionButtons();
 }
 
 function pausePlayback() {
   if (!els.audio.src) return;
-  if (tick !== null) {
-    cancelCountdown();
+  if (els.countdown.active) {
+    els.countdown.stop();
+    syncActionButtons();
     return;
   }
   if (els.audio.paused) return;
@@ -803,10 +594,9 @@ function pausePlayback() {
 }
 
 function hardStop() {
-  clearTick();
+  els.countdown.stop();
   els.audio.pause();
   els.audio.currentTime = startSecForPlayback();
-  setCountdownIdle();
   syncTransport();
   syncActionButtons();
 }
@@ -814,10 +604,7 @@ function hardStop() {
 async function performGoToStart() {
   if (!els.audio.src || getDuration() <= 0) return;
   const resumePlayback = !els.audio.paused;
-  if (tick !== null) {
-    clearTick();
-    setCountdownIdle();
-  }
+  els.countdown.stop();
   els.audio.currentTime = startSecForPlayback();
   syncTransport();
   syncActionButtons();
@@ -837,12 +624,12 @@ function bindDelayChips() {
   if (els.countdownSound) {
     els.countdownSound.addEventListener('change', () => {
       persist();
-      void unlockCountdownAudio();
+      void els.countdown.unlock(isCountdownSoundEnabled());
     });
   }
 
   root.addEventListener('click', (e) => {
-    const btn = e.target.closest('.delay-chip');
+    const btn = e.target.closest('.dp-btn--chip');
     if (!btn || !root.contains(btn)) return;
     selectDelayChip(/** @type {HTMLElement} */ (btn));
     persist();
@@ -850,7 +637,7 @@ function bindDelayChips() {
   });
 
   root.addEventListener('keydown', (e) => {
-    const chips = [...root.querySelectorAll('.delay-chip')];
+    const chips = [...root.querySelectorAll('.dp-btn--chip')];
     const i = chips.indexOf(/** @type {HTMLElement} */ (document.activeElement));
     if (i < 0) return;
     if (e.code === 'ArrowRight' || e.code === 'ArrowDown') {
@@ -896,12 +683,12 @@ function bindControls() {
   }
 
   els.playPause.addEventListener('click', () => {
-    if (tick !== null || !els.audio.paused) pausePlayback();
+    if (els.countdown.active || !els.audio.paused) pausePlayback();
     else void playNow();
   });
   if (els.playCountdown) {
     els.playCountdown.addEventListener('click', () => {
-      if (tick !== null) pausePlayback();
+      if (els.countdown.active) pausePlayback();
       else playWithCountdown();
     });
   }
@@ -929,25 +716,13 @@ function bindControls() {
   els.audio.addEventListener('timeupdate', syncTransport);
 
   els.audio.addEventListener('ended', () => {
-    setCountdownIdle();
+    els.countdown.stop();
     syncTransport();
     syncActionButtons();
   });
 
-  els.countdownToggle.addEventListener('click', cancelCountdown);
-  els.countdownStage.addEventListener('cancel', (event) => {
-    event.preventDefault();
-    cancelCountdown();
-  });
-
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState !== 'visible') return;
-    if (!els.countdownStage?.classList.contains('countdown--ticking')) return;
-    void unlockCountdownAudio();
-    const leftMs = Math.max(0, countEndMs - Date.now());
-    updateCountdownRing(leftMs);
-    if (tick === null && leftMs > 0) tick = requestAnimationFrame(countdownLoop);
-  });
+  els.countdown.addEventListener('countdown-cancel', syncActionButtons);
+  els.countdown.addEventListener('countdown-end', () => void resumeAfterCountdown());
 
   document.addEventListener('keydown', (e) => {
     if (document.querySelector('dialog[open]')) return;
@@ -972,7 +747,7 @@ function bindControls() {
         return;
       }
       e.preventDefault();
-      if (tick !== null) {
+      if (els.countdown.active) {
         pausePlayback();
         return;
       }
@@ -1045,7 +820,6 @@ function wireLangSelect() {
 }
 
 function refreshDynamicCopy() {
-  syncCountdownCopy();
   if (!els.audio.src) {
     els.trackName.textContent = getStrings(getCurrentLocale()).track_none;
     els.trackName.removeAttribute('title');
@@ -1061,7 +835,6 @@ function init() {
   applyLang(readStoredLang());
   clampStartSecToMax();
   els.playPause.disabled = true;
-  setCountdownIdle();
   syncTransport();
   wireLangSelect();
   const strings = () => getStrings(getCurrentLocale());
