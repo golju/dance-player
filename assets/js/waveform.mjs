@@ -23,6 +23,13 @@ export function waveformLevels(buffer, bins = 720) {
 const fraction = (value) => Math.min(1, Math.max(0, value));
 
 const FOLLOW_EDGE = 0.8;
+const LOCAL_WAVEFORM = 'dance-player:waveform:v1';
+
+function isPreparedWaveform(data) {
+  return Number.isFinite(data?.duration) && data.duration > 0 &&
+    Array.isArray(data.levels) && data.levels.length > 0 && data.levels.length <= 720 &&
+    data.levels.every((level) => Number.isFinite(level) && level >= 0);
+}
 
 export function waveformScrollLeft(time, duration, totalWidth, viewportWidth, scrollLeft, followEdge = FOLLOW_EDGE) {
   const position = totalWidth * fraction(time / duration);
@@ -43,6 +50,7 @@ export function bindWaveform(audio, seek, formatTime) {
   const endLabel = document.getElementById('wave-end');
   const theme = globalThis.matchMedia?.('(prefers-color-scheme: dark)');
   let levels;
+  let preparedDuration;
   let job;
   let frame = null;
   let following = true;
@@ -69,16 +77,22 @@ export function bindWaveform(audio, seek, formatTime) {
     draw(played, theme?.matches ? '#ffb878' : '#a65327', maxLevel);
   }
 
+  function displayDuration() {
+    return Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : preparedDuration;
+  }
+
   function updateBounds() {
     if (wave.hidden || !scroller.scrollWidth) return;
-    const start = fraction(scroller.scrollLeft / scroller.scrollWidth) * audio.duration;
-    const end = fraction((scroller.scrollLeft + scroller.clientWidth) / scroller.scrollWidth) * audio.duration;
+    const duration = displayDuration();
+    const start = fraction(scroller.scrollLeft / scroller.scrollWidth) * duration;
+    const end = fraction((scroller.scrollLeft + scroller.clientWidth) / scroller.scrollWidth) * duration;
     startLabel.textContent = formatTime(start);
     endLabel.textContent = formatTime(end);
   }
 
   function update() {
-    const duration = audio.duration;
+    const duration = displayDuration();
+    range.disabled = !Number.isFinite(audio.duration) || audio.duration <= 0;
     wave.hidden = !levels?.length || !Number.isFinite(duration) || duration <= 0 || Boolean(audio.error);
     if (wave.hidden) return;
     const time = Math.max(0, Math.min(duration, audio.currentTime));
@@ -106,19 +120,56 @@ export function bindWaveform(audio, seek, formatTime) {
     animate();
   }
 
-  async function loadWaveform(source) {
+  function showPreparedWaveform(data) {
+    preparedDuration = data.duration;
+    levels = data.levels;
+    drawWave();
+    syncMotion();
+  }
+
+  async function loadWaveform(source, preparedUrl) {
     job?.abort();
     const currentJob = new AbortController();
     job = currentJob;
     levels = undefined;
+    preparedDuration = undefined;
     following = true;
     followEdge = FOLLOW_EDGE;
     pointer = undefined;
     dragged = false;
     syncMotion();
     try {
+      if (!source || !base || !played) return;
+      const localKey = typeof source.name === 'string'
+        ? JSON.stringify([source.name, source.size, source.lastModified])
+        : null;
+      if (localKey) {
+        try {
+          const cached = JSON.parse(localStorage.getItem(LOCAL_WAVEFORM));
+          if (cached?.key === localKey && isPreparedWaveform(cached)) {
+            showPreparedWaveform(cached);
+            return;
+          }
+        } catch {
+          // Storage is optional, including in private browsing.
+        }
+      }
+      if (preparedUrl) {
+        try {
+          const response = await fetch(preparedUrl, { signal: currentJob.signal });
+          if (!response.ok) throw new Error('Waveform unavailable');
+          const data = await response.json();
+          if (currentJob.signal.aborted) return;
+          if (!isPreparedWaveform(data)) throw new Error('Invalid waveform');
+          showPreparedWaveform(data);
+          return;
+        } catch {
+          if (currentJob.signal.aborted) return;
+          // Older projects and unavailable sidecars can still use audio decoding.
+        }
+      }
       const Decoder = globalThis.OfflineAudioContext || globalThis.webkitOfflineAudioContext;
-      if (!source || !Decoder || !base || !played) return;
+      if (!Decoder) return;
       const bytes = typeof source === 'string'
         ? await fetch(source, { signal: currentJob.signal }).then((response) => {
           if (!response.ok) throw new Error('Audio unavailable');
@@ -131,12 +182,22 @@ export function bindWaveform(audio, seek, formatTime) {
       levels = waveformLevels(decoded);
       drawWave();
       syncMotion();
+      if (localKey && Number.isFinite(decoded.duration) && decoded.duration > 0) {
+        try {
+          localStorage.setItem(LOCAL_WAVEFORM, JSON.stringify({
+            key: localKey, duration: decoded.duration, levels: Array.from(levels),
+          }));
+        } catch {
+          // The calculated waveform is already visible.
+        }
+      }
     } catch {
       // The regular seek bar remains usable without the decoded waveform.
     }
   }
 
   function goTo(time) {
+    if (range.disabled) return;
     const position = fraction(time / audio.duration) * scroller.scrollWidth - scroller.scrollLeft;
     const relative = scroller.clientWidth ? position / scroller.clientWidth : 0;
     followEdge = relative <= 1 ? Math.max(FOLLOW_EDGE, relative) : FOLLOW_EDGE;

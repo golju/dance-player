@@ -1,6 +1,6 @@
-import { bindWaveform } from './waveform.mjs?v=wave-dynamics';
+import { bindWaveform } from './waveform.mjs?v=prepared-waveforms';
 import { bindLyrics } from './lyrics.mjs';
-import { projects } from './projects.js?v=rose-64s';
+import { projects } from './projects.js?v=prepared-waveforms';
 /** Dance Player — local file, countdown, fixed start offset. */
 
 import { applyLang, getCurrentLocale, getStrings, readStoredLang } from './i18n/apply.js';
@@ -689,7 +689,7 @@ function bindProjects(loadProjectLyrics, loadWaveform) {
       els.file.value = '';
       revokeUrl();
       loadTrack(project.audio, project.title, project.cover);
-      void loadWaveform(project.audio);
+      void loadWaveform(project.audio, project.waveform);
       loadProjectLyrics(project.id, project.lyrics);
     });
     tiles.append(tile);

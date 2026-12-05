@@ -3119,37 +3119,28 @@ audio {
 
 @media (max-width: 40rem) {
   body {
-    height: 100dvh;
-    min-height: 0;
     padding-bottom: 0;
-    overflow: hidden;
-  }
-
-  .shell {
-    flex: 1 1 0;
+    overflow-x: clip;
+    overflow-y: visible;
   }
 
   .card {
-    flex: 1 1 0;
-    overflow-y: auto;
+    flex: 1 0 auto;
+    overflow: visible;
     padding-bottom: max(0.65rem, calc(env(safe-area-inset-bottom, 0px) + 0.35rem));
     border-end-start-radius: 0;
     border-end-end-radius: 0;
   }
 
-  .card > :not(.track-wave) {
-    flex-shrink: 0;
-  }
-
   .track-wave:not([hidden]) {
     display: grid;
-    grid-template-rows: minmax(0, 1fr) auto;
-    flex: 1 1 0;
-    min-height: 3.75rem;
+    grid-template-rows: 1fr auto;
+    flex: 1 0 auto;
   }
 
   .track-wave__plot {
     height: 100%;
+    min-height: clamp(15rem, 68vw, 18rem);
   }
 }
 
