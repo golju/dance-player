@@ -1939,7 +1939,7 @@ input[type='range']::-moz-range-thumb {
 
   .card {
     gap: 0.96rem;
-    padding: 1.06rem 1rem;
+    padding: 1.06rem 1rem 1.4rem;
   }
 
   .track-panel {
@@ -3081,7 +3081,7 @@ audio {
 
   .card {
     gap: 0.5rem;
-    padding: 0.65rem 0.75rem;
+    padding: 0.65rem 0.75rem 0.99rem;
   }
 
   .transport {
