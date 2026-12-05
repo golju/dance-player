@@ -17,4 +17,12 @@ export const projects = [
     lyrics: './projects/kiss-from-a-rose/lyrics.lrc?v=64s',
     cover: './projects/kiss-from-a-rose/cover.png',
   },
+  {
+    id: 'fitzpleasure',
+    title: 'Fitzpleasure (short)',
+    audio: './projects/fitzpleasure/track.mp3',
+    waveform: './projects/fitzpleasure/waveform.json',
+    lyrics: './projects/fitzpleasure/lyrics.lrc',
+    cover: './projects/fitzpleasure/cover.jpg',
+  },
 ];
