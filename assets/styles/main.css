@@ -29,10 +29,10 @@ html {
 
 @media (prefers-color-scheme: light) and (max-width: 40rem) {
   html {
-    --status-bar-bg: #88addd;
+    --status-bar-bg: #a9c5eb;
     background-color: var(--status-bar-bg);
     background-image:
-      linear-gradient(to bottom, var(--status-bar-bg) env(safe-area-inset-top, 0px), transparent calc(env(safe-area-inset-top, 0px) + 2.5rem)),
+      linear-gradient(to bottom, var(--status-bar-bg) env(safe-area-inset-top, 0px), transparent calc(env(safe-area-inset-top, 0px) + 4rem)),
       var(--stage-background);
     background-size: 100% 100%, 130% 140%;
   }
