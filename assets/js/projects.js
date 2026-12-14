@@ -38,6 +38,6 @@ export const projects = [
     title: 'Stromae — L’enfer',
     audio: './projects/stromae-l-enfer/track.mp3',
     waveform: './projects/stromae-l-enfer/waveform.json',
-    lyrics: './projects/stromae-l-enfer/lyrics.lrc',
+    lyrics: './projects/stromae-l-enfer/lyrics.lrc?v=karaoke-fr-ru',
   },
 ];
