@@ -3040,8 +3040,11 @@ dp-countdown { display: contents; }
   --lyrics-window-height: 13rem;
   mask-image: linear-gradient(to bottom, transparent, #000 12%, #000 88%, transparent);
 }
-.lyrics-panel__scroll--translated:not(.lyrics-panel__scroll--manual):not(:has([aria-current], [data-lyrics-preview])) .lyrics-panel__row {
-  visibility: hidden;
+/* Collapse instrumental gaps without interrupting manual browsing or an open menu. */
+.lyrics-panel:has(.lyrics-panel__scroll--translated:not(.lyrics-panel__scroll--manual)):not(:has(
+  [aria-current], [data-lyrics-preview], details[open], .lyrics-panel__status:not([hidden])
+)) {
+  display: none;
 }
 .lyrics-panel__translation {
   display: block;
