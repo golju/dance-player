@@ -127,6 +127,7 @@ export function bindLyrics(audio, audioFile, strings, seek) {
   let rows = [];
   let activeRow;
   let firstRowIndex;
+  let translated = false;
   let previewRow;
   let activeWord;
   let filledWords = 0;
@@ -178,7 +179,8 @@ export function bindLyrics(audio, audioFile, strings, seek) {
   function buildRows() {
     stopAutoScroll();
     renderedCues = cues;
-    scroll.classList.toggle('lyrics-panel__scroll--translated', cues.some(cue => cue.translation));
+    translated = cues.some(cue => cue.translation);
+    scroll.classList.toggle('lyrics-panel__scroll--translated', translated);
     activeRow = previewRow = activeWord = undefined;
     filledWords = 0;
     rows = cues.map((cue, index) => {
@@ -240,7 +242,12 @@ export function bindLyrics(audio, audioFile, strings, seek) {
     const rebuilt = renderedCues !== cues;
     if (rebuilt) buildRows();
     const row = audio.ended ? null : rows[index];
-    const preview = !audio.ended && index < firstRowIndex ? rows[firstRowIndex] : undefined;
+    // Preview the next phrase without activating its words during instrumental breaks.
+    let preview;
+    if (!audio.ended && !row) {
+      if (index < firstRowIndex) preview = rows[firstRowIndex];
+      else if (translated) preview = rows.find((candidate, i) => i > index && candidate);
+    }
     const wasCentered = row && row === previewRow;
     const previewChanged = preview !== previewRow;
     if (previewChanged) {

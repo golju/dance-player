@@ -113,6 +113,13 @@ test('player binds imports, media events, errors, persistence and track changes'
     seek(3.2, 'seeking');
     assert.equal(current(), '');
     assert.equal(rows()[0].attributes['data-lyrics-preview'], undefined);
+    assert.equal(rows()[1].attributes['data-lyrics-preview'], '');
+    assert.equal(text(rows()[1]), 'DeuxДва');
+    seek(4, 'timeupdate');
+    assert.equal(rows()[1].attributes['data-lyrics-preview'], undefined);
+    assert.equal(current(), 'DeuxДва');
+    seek(3.2, 'seeked');
+    assert.equal(rows()[1].attributes['data-lyrics-preview'], '');
     elements['lyrics-scroll'].dispatchEvent(new Event('touchmove'));
     assert.equal(elements['lyrics-follow'].hidden, false);
     elements['lyrics-follow'].click();
