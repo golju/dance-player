@@ -141,7 +141,7 @@ export function bindLyrics(audio, audioFile, strings, seek) {
   }
 
   function setFollowing(value) {
-    if (!value && scroll.classList.contains('lyrics-panel__scroll--translated')) return;
+    scroll.classList.toggle('lyrics-panel__scroll--manual', !value);
     following = value;
     follow.hidden = value;
     if (!value) stopAutoScroll();

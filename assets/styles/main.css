@@ -3035,19 +3035,13 @@ audio {
 dp-projects-dialog,
 dp-countdown { display: contents; }
 
-/* Keep the current phrase and its translation together, including on narrow screens. */
+/* Leave room for both languages while keeping adjacent phrases scrollable. */
 .lyrics-panel__scroll--translated {
-  display: grid;
-  align-items: center;
-  height: auto;
-  min-height: var(--lyrics-window-height);
-  overflow: visible;
-  mask-image: none;
+  --lyrics-window-height: 13rem;
+  mask-image: linear-gradient(to bottom, transparent, #000 12%, #000 88%, transparent);
 }
-.lyrics-panel__scroll--translated::before,
-.lyrics-panel__scroll--translated::after,
-.lyrics-panel__scroll--translated .lyrics-panel__row:not([aria-current]) {
-  display: none;
+.lyrics-panel__scroll--translated:not(.lyrics-panel__scroll--manual):not(:has([aria-current])) .lyrics-panel__row {
+  visibility: hidden;
 }
 .lyrics-panel__translation {
   display: block;

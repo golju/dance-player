@@ -101,6 +101,16 @@ test('player binds imports, media events, errors, persistence and track changes'
     assert.equal(text(rows().at(-1)), 'Third');
     seek(2.2, 'seeked');
     assert.equal(current(), 'Second');
+    await selectLyrics('[translation:ru]\n[00:02]Un\n[00:02]Один\n[00:03]\n[00:04]Deux\n[00:04]Два');
+    assert.equal(rows().length, 2);
+    seek(3.2, 'seeking');
+    assert.equal(current(), '');
+    elements['lyrics-scroll'].dispatchEvent(new Event('touchmove'));
+    assert.equal(elements['lyrics-follow'].hidden, false);
+    elements['lyrics-follow'].click();
+    assert.equal(elements['lyrics-follow'].hidden, true);
+    seek(2.2, 'seeked');
+    assert.equal(current(), 'UnОдин');
     const utf16le = Buffer.from('\uFEFF[00:02.00]Вторая строка', 'utf16le');
     await selectLyrics(utf16le);
     assert.equal(current(), 'Вторая строка');
