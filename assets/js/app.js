@@ -1,5 +1,5 @@
 import { bindWaveform } from './waveform.mjs?v=prepared-waveforms';
-import { bindLyrics } from './lyrics.mjs?v=lyrics-scroll-2';
+import { bindLyrics } from './lyrics.mjs?v=lyrics-intro-3';
 import { projects } from './projects.js?v=lyrics-scroll-2';
 import './components/dp-projects-dialog.js?v=ui-8';
 import './components/dp-countdown.js?v=ui-8';

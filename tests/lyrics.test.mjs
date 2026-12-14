@@ -93,6 +93,7 @@ test('player binds imports, media events, errors, persistence and track changes'
     selectTrack(track);
     assert.equal(elements['lyrics-panel'].hidden, false);
     await selectLyrics('[00:01.00]First\n[00:02.00]Second\n[00:03.00]\n[00:04.00]Third');
+    assert.equal(rows()[0].attributes['data-lyrics-preview'], '');
     assert.equal(text(rows()[0]), 'First');
     seek(1.04, 'timeupdate');
     assert.equal(current(), 'First');
@@ -101,10 +102,17 @@ test('player binds imports, media events, errors, persistence and track changes'
     assert.equal(text(rows().at(-1)), 'Third');
     seek(2.2, 'seeked');
     assert.equal(current(), 'Second');
-    await selectLyrics('[translation:ru]\n[00:02]Un\n[00:02]Один\n[00:03]\n[00:04]Deux\n[00:04]Два');
+    await selectLyrics('[translation:ru]\n[00:00]\n[00:02]Un\n[00:02]Один\n[00:03]\n[00:04]Deux\n[00:04]Два');
     assert.equal(rows().length, 2);
+    seek(0, 'seeked');
+    assert.equal(rows()[0].attributes['data-lyrics-preview'], '');
+    assert.equal(current(), '');
+    seek(2, 'timeupdate');
+    assert.equal(rows()[0].attributes['data-lyrics-preview'], undefined);
+    assert.equal(current(), 'UnОдин');
     seek(3.2, 'seeking');
     assert.equal(current(), '');
+    assert.equal(rows()[0].attributes['data-lyrics-preview'], undefined);
     elements['lyrics-scroll'].dispatchEvent(new Event('touchmove'));
     assert.equal(elements['lyrics-follow'].hidden, false);
     elements['lyrics-follow'].click();

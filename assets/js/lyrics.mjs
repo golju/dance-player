@@ -126,7 +126,7 @@ export function bindLyrics(audio, audioFile, strings, seek) {
   let renderedCues;
   let rows = [];
   let activeRow;
-  let firstRow;
+  let firstRowIndex;
   let previewRow;
   let activeWord;
   let filledWords = 0;
@@ -231,7 +231,7 @@ export function bindLyrics(audio, audioFile, strings, seek) {
       return { element, words, end: cue.end ?? cues[index + 1]?.time };
     });
     const visibleRows = rows.filter(Boolean);
-    firstRow = visibleRows[0];
+    firstRowIndex = rows.findIndex(Boolean);
     scroll.replaceChildren(...visibleRows.map(({ element }) => element));
     scroll.scrollTop = 0;
   }
@@ -240,7 +240,7 @@ export function bindLyrics(audio, audioFile, strings, seek) {
     const rebuilt = renderedCues !== cues;
     if (rebuilt) buildRows();
     const row = audio.ended ? null : rows[index];
-    const preview = !audio.ended && index < 0 ? firstRow : undefined;
+    const preview = !audio.ended && index < firstRowIndex ? rows[firstRowIndex] : undefined;
     const wasCentered = row && row === previewRow;
     const previewChanged = preview !== previewRow;
     if (previewChanged) {
