@@ -33,4 +33,11 @@ export const projects = [
     lyrics: './projects/devil-eyes/lyrics.lrc',
     cover: './projects/devil-eyes/cover.png',
   },
+  {
+    id: 'stromae-l-enfer',
+    title: 'Stromae — L’enfer',
+    audio: './projects/stromae-l-enfer/track.mp3',
+    waveform: './projects/stromae-l-enfer/waveform.json',
+    lyrics: './projects/stromae-l-enfer/lyrics.lrc',
+  },
 ];

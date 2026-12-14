@@ -27,6 +27,7 @@ function milliseconds(match) {
 }
 
 export function parseLrc(source) {
+  const bilingual = /^\s*\[translation\s*:\s*ru\]\s*$/im.test(source);
   const offset = Number(source.match(/^\s*\[offset\s*:\s*([+-]?\d{1,9})\s*\]/im)?.[1] ?? 0);
   const cues = new Map();
   for (const raw of source.split(/\r\n|\r|\n/)) {
@@ -43,6 +44,11 @@ export function parseLrc(source) {
     for (const start of times) {
       const time = Math.max(0, start + offset);
       const previous = cues.get(time);
+      if (bilingual && previous?.text) {
+        if (text) previous.translation = text;
+        else cues.set(time, { time, text: '' });
+        continue;
+      }
       if (previous?.text && text && previous.text !== text) {
         cues.set(time, { time, text: previous.text + '\n' + text });
       } else if (!previous?.text) {
@@ -135,6 +141,7 @@ export function bindLyrics(audio, audioFile, strings, seek) {
   }
 
   function setFollowing(value) {
+    if (!value && scroll.classList.contains('lyrics-panel__scroll--translated')) return;
     following = value;
     follow.hidden = value;
     if (!value) stopAutoScroll();
@@ -171,6 +178,7 @@ export function bindLyrics(audio, audioFile, strings, seek) {
   function buildRows() {
     stopAutoScroll();
     renderedCues = cues;
+    scroll.classList.toggle('lyrics-panel__scroll--translated', cues.some(cue => cue.translation));
     activeRow = previewRow = activeWord = undefined;
     filledWords = 0;
     rows = cues.map((cue, index) => {
@@ -212,6 +220,13 @@ export function bindLyrics(audio, audioFile, strings, seek) {
         button.addEventListener('click', () => seek(part.time / 1000));
         element.append(part.text.match(/^\s*/)[0], button, part.text.match(/\s*$/)[0]);
         words.push({ element: button, time: part.time });
+      }
+      if (cue.translation) {
+        const translation = document.createElement('span');
+        translation.className = 'lyrics-panel__translation';
+        translation.lang = 'ru';
+        translation.textContent = cue.translation;
+        element.append(translation);
       }
       return { element, words, end: cue.end ?? cues[index + 1]?.time };
     });

@@ -131,3 +131,13 @@ test('player binds imports, media events, errors, persistence and track changes'
     else delete globalThis.localStorage;
   }
 });
+
+test('Russian translations stay separate from timed words and clear on pauses', () => {
+  const source = '[00:01]<00:01>Un <00:02>deux<00:03>\n[00:01]Раз два\n[00:03]';
+  const [original] = parseLrc(source.split('\n')[0]);
+  assert.deepEqual(parseLrc('[translation:ru]\n' + source), [
+    { ...original, translation: 'Раз два' },
+    { time: 3000, text: '' },
+  ]);
+  assert.deepEqual(parseLrc(source)[0], { time: 1000, text: 'Un deux\nРаз два' });
+});
